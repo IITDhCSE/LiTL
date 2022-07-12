@@ -163,7 +163,7 @@ extern const struct timespec mutexee_max_sleep;
   {
     union
     {
-      volatile unsigned u;
+      volatile unsigned u;     // Chaged to uintptr_t from unsigned to hold the bigger values
       struct
       {
 	volatile unsigned char locked;
@@ -173,6 +173,7 @@ extern const struct timespec mutexee_max_sleep;
     uint8_t padding[4];
     /* uint8_t padding_cl[56]; */
 
+    volatile uintptr_t tid; //Added to check thread id
     unsigned int n_spins;
     unsigned int n_spins_unlock;
     size_t n_acq;
@@ -229,6 +230,7 @@ extern const struct timespec mutexee_max_sleep;
   {
     (void) a;
     m->l.u = 0;
+    m->tid = 0; /*Initilized Thread id here*/
     m->n_spins = MUTEXEE_SPIN_TRIES_LOCK;
     m->n_spins_unlock = MUTEXEE_SPIN_TRIES_UNLOCK;
     m->n_acq = 0;
@@ -274,6 +276,9 @@ extern const struct timespec mutexee_max_sleep;
   static inline int
   mutexee_lock(mutexee_lock_t* m)
   {
+    //printf("Thread id = %ld\n", pthread_self());
+    /*Fetching thread id for matching with unlock*/
+    m->tid = pthread_self();
     if (!mutexee_swap_uint8(&m->l.b.locked, 1))
       {
 	return 0;
@@ -368,6 +373,11 @@ extern const struct timespec mutexee_max_sleep;
   static inline int
   mutexee_unlock(mutexee_lock_t* m)
   {
+    /*Checking the owner of lock*/
+    if(m->tid != pthread_self()){
+      printf("Unlock without Lock %ld and m->l.u= %ld\n", pthread_self(), m->tid);
+      return 0;
+    }
     /* Locked and not contended */
     if ((m->l.u == 1) && (mutexee_cas(&m->l.u, 1, 0) == 1)) 
       {
@@ -410,7 +420,7 @@ extern const struct timespec mutexee_max_sleep;
   {
     unsigned c = mutexee_swap_uint8(&m->l.b.locked, 1);
     if (!c) return 0;
-    return EBUSY;
+    return EBUSY; 
   }
 
 #if 0

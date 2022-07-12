@@ -61,6 +61,7 @@ mutexee_mutex_t *mutexee_mutex_create(const pthread_mutexattr_t *attr) {
 
 int mutexee_mutex_lock(mutexee_mutex_t *impl,
                         mutexee_context_t *UNUSED(me)) {
+    printf("mutexee_lock...\n");
     mutexee_lock(&impl->lock);
 #if COND_VAR
     int ret = REAL(pthread_mutex_lock)(&impl->posix_lock);
