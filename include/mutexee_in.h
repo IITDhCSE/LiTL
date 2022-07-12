@@ -375,7 +375,7 @@ extern const struct timespec mutexee_max_sleep;
   {
     /*Checking the owner of lock*/
     if(m->tid != pthread_self()){
-      printf("Unlock without Lock %ld and m->l.u= %ld\n", pthread_self(), m->tid);
+      printf("Unlock without Lock by %ld and m->l.u= %ld\n", pthread_self(), m->tid);
       return 0;
     }
     /* Locked and not contended */

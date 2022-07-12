@@ -35,6 +35,7 @@ typedef union __ticket_lock {
     struct {
         volatile uint32_t grant;
         volatile uint32_t request;
+        volatile uintptr_t pid;
     } s;
 } ticket_lock_t __attribute__((aligned(L_CACHE_LINE_SIZE)));
 
