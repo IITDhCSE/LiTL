@@ -1,7 +1,7 @@
 #include<iostream>
 #include <pthread.h>
 //#include<mutex.h>
-#define NUMTHREADS 4
+#define NUMTHREADS 8
 
 using namespace std;
 int x= 0;
@@ -11,7 +11,7 @@ void* fun(void* in)
     long tid;
     tid = (long)in;
     //for (int i = 0; i < 5; ++i)
-    if(tid == 0)
+    if(tid == 4)
     {
         pthread_mutex_unlock (&lock);
     }

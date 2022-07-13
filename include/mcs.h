@@ -33,6 +33,7 @@ typedef struct mcs_node {
     struct mcs_node *volatile next;
     char __pad[pad_to_cache_line(sizeof(struct mcs_node *))];
     volatile int spin __attribute__((aligned(L_CACHE_LINE_SIZE)));
+    volatile uintptr_t pid; /*Checking misbehaving thread*/
 } mcs_node_t __attribute__((aligned(L_CACHE_LINE_SIZE)));
 
 typedef struct mcs_mutex {
