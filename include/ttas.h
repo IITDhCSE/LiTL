@@ -33,6 +33,7 @@
 typedef struct ttas_mutex {
     volatile uint8_t spin_lock __attribute__((aligned(L_CACHE_LINE_SIZE)));
     char __pad[pad_to_cache_line(sizeof(uint8_t))];
+    volatile uintptr_t pid; /*To check misuse*/
 #if COND_VAR
     pthread_mutex_t posix_lock;
 #endif

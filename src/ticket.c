@@ -64,7 +64,7 @@ ticket_mutex_t *ticket_mutex_create(const pthread_mutexattr_t *attr) {
 }
 
 int ticket_mutex_lock(ticket_mutex_t *impl, ticket_context_t *UNUSED(me)) {
-    printf("Ticket Lock is called here by %ld\n", pthread_self());
+    //printf("Ticket Lock is called here by %ld\n", pthread_self());
     impl->u.s.pid = pthread_self();
     // Acquire the local lock
     int t = __sync_fetch_and_add(&impl->u.s.request, 1);

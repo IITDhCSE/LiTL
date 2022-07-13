@@ -61,6 +61,7 @@ ttas_mutex_t *ttas_mutex_create(const pthread_mutexattr_t *attr) {
 }
 
 int ttas_mutex_lock(ttas_mutex_t *impl, ttas_context_t *UNUSED(me)) {
+    impl->pid = pthread_self();/*Setting thread id*/
     while (1) {
         while (impl->spin_lock != UNLOCKED)
             CPU_PAUSE();
@@ -98,6 +99,13 @@ void __ttas_mutex_unlock(ttas_mutex_t *impl) {
 }
 
 void ttas_mutex_unlock(ttas_mutex_t *impl, ttas_context_t *UNUSED(me)) {
+    /*Checking for misbehaving thread*/
+    if (impl->pid != pthread_self())
+    {
+        /* code */
+        printf("Unlock is called without Lock here by %ld\n", pthread_self());
+        return;
+    }
 #if COND_VAR
     int ret = REAL(pthread_mutex_unlock)(&impl->posix_lock);
     assert(ret == 0);

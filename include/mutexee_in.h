@@ -173,7 +173,7 @@ extern const struct timespec mutexee_max_sleep;
     uint8_t padding[4];
     /* uint8_t padding_cl[56]; */
 
-    volatile uintptr_t tid; //Added to check thread id
+    volatile uintptr_t tid; //Added to check thread id for misuse
     unsigned int n_spins;
     unsigned int n_spins_unlock;
     size_t n_acq;
