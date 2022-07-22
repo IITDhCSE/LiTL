@@ -55,7 +55,7 @@ ticket_mutex_t *ticket_mutex_create(const pthread_mutexattr_t *attr) {
         (ticket_mutex_t *)alloc_cache_align(sizeof(ticket_mutex_t));
     impl->u.s.request = 0;
     impl->u.s.grant   = 0;
-    impl->u.s.pid = 0;
+    impl->pid = 0;
 #if COND_VAR
     REAL(pthread_mutex_init)(&impl->posix_lock, attr);
 #endif
@@ -65,7 +65,7 @@ ticket_mutex_t *ticket_mutex_create(const pthread_mutexattr_t *attr) {
 
 int ticket_mutex_lock(ticket_mutex_t *impl, ticket_context_t *UNUSED(me)) {
     //printf("Ticket Lock is called here by %ld\n", pthread_self());
-    impl->u.s.pid = pthread_self();
+    impl->pid = pthread_self();
     // Acquire the local lock
     int t = __sync_fetch_and_add(&impl->u.s.request, 1);
     while (impl->u.s.grant != t)
@@ -108,7 +108,7 @@ void __ticket_mutex_unlock(ticket_mutex_t *impl) {
 
 void ticket_mutex_unlock(ticket_mutex_t *impl, ticket_context_t *UNUSED(me)) {
     //printf("Ticket Unlock is called here by %ld\n", impl->u.s.pid);
-    if (impl->u.s.pid != pthread_self())
+    if (impl->pid != pthread_self())
     {
         /* code */
         printf("Unlock is called without Lock here by %ld\n", pthread_self());

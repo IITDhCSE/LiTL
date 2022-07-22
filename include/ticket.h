@@ -35,12 +35,13 @@ typedef union __ticket_lock {
     struct {
         volatile uint32_t grant;
         volatile uint32_t request;
-        volatile uintptr_t pid;/*Used to check misuse*/
+        
     } s;
 } ticket_lock_t __attribute__((aligned(L_CACHE_LINE_SIZE)));
 
 typedef struct ticket_mutex {
     ticket_lock_t u __attribute__((aligned(L_CACHE_LINE_SIZE)));
+    volatile uintptr_t pid;/*Used to check misuse*/
 #if COND_VAR
     char __pad[pad_to_cache_line(sizeof(ticket_lock_t))];
     pthread_mutex_t posix_lock;
