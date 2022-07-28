@@ -259,7 +259,7 @@ static void __attribute__((constructor)) REAL(interpose_init)(void) {
         return;
     }
 
-    printf("Using Lib%s with waiting %s\n", LOCK_ALGORITHM, WAITING_POLICY);
+    //printf("Using Lib%s with waiting %s\n", LOCK_ALGORITHM, WAITING_POLICY);
 #if !NO_INDIRECTION
     pthread_to_lock = clht_create(NUM_BUCKETS);
     assert(pthread_to_lock != NULL);
@@ -420,7 +420,7 @@ int pthread_create(pthread_t *thread, const pthread_attr_t *attr,
 int pthread_mutex_init(pthread_mutex_t *mutex,
                        const pthread_mutexattr_t *attr) {
     DEBUG_PTHREAD("[p] pthread_mutex_init\n");
-    printf("Init called Here\n");
+    //printf("Init called Here\n");
 #if !NO_INDIRECTION
     ht_lock_create(mutex, attr);
     return 0;

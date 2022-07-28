@@ -44,9 +44,11 @@
 #include <pthread.h>
 #include <assert.h>
 #include <ticket.h>
+#include <limits.h>
 
 #include "interpose.h"
 #include "utils.h"
+//#define 
 
 extern __thread unsigned int cur_thread_id;
 
@@ -55,7 +57,7 @@ ticket_mutex_t *ticket_mutex_create(const pthread_mutexattr_t *attr) {
         (ticket_mutex_t *)alloc_cache_align(sizeof(ticket_mutex_t));
     impl->u.s.request = 0;
     impl->u.s.grant   = 0;
-    impl->pid = 0;
+    impl->pid = ULONG_MAX;
 #if COND_VAR
     REAL(pthread_mutex_init)(&impl->posix_lock, attr);
 #endif
@@ -65,12 +67,12 @@ ticket_mutex_t *ticket_mutex_create(const pthread_mutexattr_t *attr) {
 
 int ticket_mutex_lock(ticket_mutex_t *impl, ticket_context_t *UNUSED(me)) {
     //printf("Ticket Lock is called here by %ld\n", pthread_self());
-    impl->pid = pthread_self();
+    //impl->pid = pthread_self();
     // Acquire the local lock
     int t = __sync_fetch_and_add(&impl->u.s.request, 1);
     while (impl->u.s.grant != t)
         CPU_PAUSE();
-
+    impl->pid = pthread_self();
 #if COND_VAR
     int ret = REAL(pthread_mutex_lock)(&impl->posix_lock);
 
@@ -88,6 +90,7 @@ int ticket_mutex_trylock(ticket_mutex_t *impl, ticket_context_t *UNUSED(me)) {
     uint32_t menew  = me + 1;
     uint64_t cmp    = ((uint64_t)me << 32) + me;
     uint64_t cmpnew = ((uint64_t)menew << 32) + me;
+    //impl->pid = pthread_self();
 
     if (__sync_val_compare_and_swap(&impl->u.u, cmp, cmpnew) != cmp)
         return EBUSY;
@@ -107,13 +110,14 @@ void __ticket_mutex_unlock(ticket_mutex_t *impl) {
 }
 
 void ticket_mutex_unlock(ticket_mutex_t *impl, ticket_context_t *UNUSED(me)) {
-    //printf("Ticket Unlock is called here by %ld\n", impl->u.s.pid);
+    //printf("Ticket Unlock is called here by %lu\n", impl->pid);
     if (impl->pid != pthread_self())
     {
         /* code */
-        printf("Unlock is called without Lock here by %ld\n", pthread_self());
+        printf("Unlock is called without Lock here by %lu\n", pthread_self());
         return;
     }
+    impl->pid = ULONG_MAX;/*reset pid to avoid double unlock.*/
 #if COND_VAR
     int ret = REAL(pthread_mutex_unlock)(&impl->posix_lock);
     assert(ret == 0);

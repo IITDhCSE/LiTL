@@ -173,7 +173,7 @@ extern const struct timespec mutexee_max_sleep;
     uint8_t padding[4];
     /* uint8_t padding_cl[56]; */
 
-    volatile uintptr_t tid; //Added to check thread id for misuse
+    volatile uintptr_t pid; //Added to check thread id for misuse
     unsigned int n_spins;
     unsigned int n_spins_unlock;
     size_t n_acq;
@@ -230,7 +230,7 @@ extern const struct timespec mutexee_max_sleep;
   {
     (void) a;
     m->l.u = 0;
-    m->tid = 0; /*Initilized Thread id here*/
+    m->pid = ULONG_MAX; /*Initilized Thread id here*/
     m->n_spins = MUTEXEE_SPIN_TRIES_LOCK;
     m->n_spins_unlock = MUTEXEE_SPIN_TRIES_UNLOCK;
     m->n_acq = 0;
@@ -278,12 +278,12 @@ extern const struct timespec mutexee_max_sleep;
   {
     //printf("Thread id = %ld\n", pthread_self());
     /*Fetching thread id for matching with unlock*/
-    m->tid = pthread_self();
+    //m->pid = pthread_self();
     if (!mutexee_swap_uint8(&m->l.b.locked, 1))
-      {
+      {m->pid = pthread_self();
 	return 0;
       }
-
+    //m->pid = pthread_self();
 #if MUTEXEE_DO_ADAP == 1
     const register unsigned int time_spin = m->n_spins;
 #else
@@ -291,7 +291,7 @@ extern const struct timespec mutexee_max_sleep;
 #endif
     MUTEXEE_FOR_N_CYCLES(time_spin,
 			 if (!mutexee_swap_uint8(&m->l.b.locked, 1)) 
-			   {
+			   {m->pid = pthread_self();
 			     return 0;
 			   }
 			 PAUSE_IN();
@@ -320,7 +320,7 @@ extern const struct timespec mutexee_max_sleep;
 	sys_futex(m, FUTEX_WAIT_PRIVATE, 257, NULL, NULL, 0);
       }    
 #endif /* MUTEXEE_FAIR */
-
+      m->pid = pthread_self();
     return 0;
   }
 
@@ -373,11 +373,13 @@ extern const struct timespec mutexee_max_sleep;
   static inline int
   mutexee_unlock(mutexee_lock_t* m)
   {
+    //printf("Unlock called\n");
     /*Checking the owner of lock*/
-    if(m->tid != pthread_self()){
-      printf("Unlock without Lock by %ld and m->l.u= %ld\n", pthread_self(), m->tid);
-      return 0;
-    }
+     if(m->pid != pthread_self()){
+        //printf("Unlock without Lock by %ld and m->pid= %ld\n", pthread_self(), m->pid);
+        return 0;
+      }
+    //m->pid = ULONG_MAX;
     /* Locked and not contended */
     if ((m->l.u == 1) && (mutexee_cas(&m->l.u, 1, 0) == 1)) 
       {

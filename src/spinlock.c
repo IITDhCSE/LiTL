@@ -61,6 +61,7 @@ int spinlock_mutex_lock(spinlock_mutex_t *impl,
     while (__sync_val_compare_and_swap(&impl->spin_lock, UNLOCKED, LOCKED) ==
            LOCKED)
         CPU_PAUSE();
+    impl->pid = pthread_self(); /*Setting Thread id to lock*/
 #if COND_VAR
     int ret = REAL(pthread_mutex_lock)(&impl->posix_lock);
 
@@ -87,6 +88,11 @@ int spinlock_mutex_trylock(spinlock_mutex_t *impl,
 }
 
 void __spinlock_mutex_unlock(spinlock_mutex_t *impl) {
+    if (impl->pid != pthread_self())
+    {
+        //printf("Unlock is called without Lock here by %lu\n", pthread_self());
+        return;
+    }
     int old = __sync_val_compare_and_swap(&impl->spin_lock, LOCKED, UNLOCKED);
     assert(old == 0);
 }

@@ -35,6 +35,7 @@ typedef struct spinlock_mutex {
     char __pad[pad_to_cache_line(sizeof(pthread_mutex_t))];
 #endif
     volatile int spin_lock __attribute__((aligned(L_CACHE_LINE_SIZE)));
+    volatile uintptr_t pid;/*Used to check misuse*/
 } spinlock_mutex_t __attribute__((aligned(L_CACHE_LINE_SIZE)));
 
 typedef pthread_cond_t spinlock_cond_t;

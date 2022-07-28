@@ -61,12 +61,12 @@ ttas_mutex_t *ttas_mutex_create(const pthread_mutexattr_t *attr) {
 }
 
 int ttas_mutex_lock(ttas_mutex_t *impl, ttas_context_t *UNUSED(me)) {
-    impl->pid = pthread_self();/*Setting thread id*/
     while (1) {
         while (impl->spin_lock != UNLOCKED)
             CPU_PAUSE();
 
         if (l_tas_uint8(&impl->spin_lock) == UNLOCKED) {
+            impl->pid = pthread_self();/*Setting thread id*/
             break;
         }
     }

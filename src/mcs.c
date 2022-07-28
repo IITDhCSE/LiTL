@@ -56,6 +56,7 @@
 #include <pthread.h>
 #include <assert.h>
 #include <mcs.h>
+#include <limits.h>
 
 #include "waiting_policy.h"
 #include "interpose.h"
@@ -176,6 +177,7 @@ void mcs_mutex_unlock(mcs_mutex_t *impl, mcs_node_t *me) {
         printf("Unlock is called without Lock here by %ld\n", pthread_self());
         return;
     }
+    me->pid = ULONG_MAX;
     //printf("Lock is release by %ld\n",pthread_self() );
 #if COND_VAR
     DEBUG_PTHREAD("[%d] Unlock posix=%p\n", cur_thread_id, &impl->posix_lock);
