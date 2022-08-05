@@ -379,7 +379,7 @@ extern const struct timespec mutexee_max_sleep;
         //printf("Unlock without Lock by %ld and m->pid= %ld\n", pthread_self(), m->pid);
         return 0;
       }
-    //m->pid = ULONG_MAX;
+    m->pid = ULONG_MAX;
     /* Locked and not contended */
     if ((m->l.u == 1) && (mutexee_cas(&m->l.u, 1, 0) == 1)) 
       {

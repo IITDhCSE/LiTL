@@ -56,7 +56,8 @@
 #include <pthread.h>
 #include <assert.h>
 #include <mcs.h>
-#include <limits.h>
+//#include <limits.h>
+
 
 #include "waiting_policy.h"
 #include "interpose.h"
@@ -82,7 +83,8 @@ static int __mcs_mutex_lock(mcs_mutex_t *impl, mcs_node_t *me) {
 
     me->next = LOCKED;
     me->spin = 0;
-    me->pid = pthread_self();
+    //me->locked = true;
+    //me->pid = pthread_self();
 
     // The atomic instruction is needed when two threads try to put themselves
     // at the tail of the list at the same time
@@ -92,6 +94,8 @@ static int __mcs_mutex_lock(mcs_mutex_t *impl, mcs_node_t *me) {
     if (!tail) {
         DEBUG("[%d] (1) Locking lock=%p tail=%p me=%p\n", cur_thread_id, impl,
               impl->tail, me);
+        //Set spin =INT_MAX
+        me->spin = 1;
         return 0;
     }
 
@@ -100,7 +104,7 @@ static int __mcs_mutex_lock(mcs_mutex_t *impl, mcs_node_t *me) {
     COMPILER_BARRIER();
 
     waiting_policy_sleep(&me->spin);
-
+    //me->spin = 0;
     DEBUG("[%d] (2) Locking lock=%p tail=%p me=%p\n", cur_thread_id, impl,
           impl->tail, me);
     return 0;
@@ -170,14 +174,18 @@ static void __mcs_mutex_unlock(mcs_mutex_t *impl, mcs_node_t *me) {
 }
 
 void mcs_mutex_unlock(mcs_mutex_t *impl, mcs_node_t *me) {
-
-    if (me->pid != pthread_self())
-    {
-        /* code */
-        printf("Unlock is called without Lock here by %ld\n", pthread_self());
-        return;
+    //printf("%d\n", me->locked);
+    if(me->spin==0){
+        //printf("Unlock is called without Lock here by %ld\n", pthread_self());
+        return;       
     }
-    me->pid = ULONG_MAX;
+    // if (me->pid != pthread_self())
+    // {
+    //     /* code */
+    //     printf("Unlock is called without Lock here by %ld\n", pthread_self());
+    //     return;
+    // }
+    //me->locked = false;
     //printf("Lock is release by %ld\n",pthread_self() );
 #if COND_VAR
     DEBUG_PTHREAD("[%d] Unlock posix=%p\n", cur_thread_id, &impl->posix_lock);

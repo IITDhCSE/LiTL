@@ -50,6 +50,7 @@
 #include <pthread.h>
 #include <assert.h>
 #include <clh.h>
+#include <limits.h>
 
 #include "waiting_policy.h"
 #include "interpose.h"
@@ -86,6 +87,7 @@ void clh_init_context(lock_mutex_t *impl, lock_context_t *ctx, int number) {
 static int __clh_mutex_lock(clh_mutex_t *impl, clh_context_t *me) {
     clh_node_t *p = me->current;
     p->spin       = LOCKED;
+    me->pid = pthread_self();
 
     // The thread enqueues
     clh_node_t *pred = xchg_64((void *)&impl->tail, (void *)p);
@@ -123,6 +125,12 @@ static void __clh_mutex_unlock(clh_mutex_t *impl, clh_context_t *me) {
 }
 
 void clh_mutex_unlock(clh_mutex_t *impl, clh_context_t *me) {
+    if (me->pid != pthread_self())/*Check for misbehaving Thread*/
+    {
+        //printf("Unlock is called without Lock here by %ld\n", pthread_self());
+        return;
+    }
+    me->pid = ULONG_MAX;
 #if COND_VAR
     DEBUG_PTHREAD("[%d] Unlock posix=%p\n", cur_thread_id, &impl->posix_lock);
     assert(REAL(pthread_mutex_unlock)(&impl->posix_lock) == 0);

@@ -38,6 +38,7 @@
 #include <pthread.h>
 #include <assert.h>
 #include <spinlock.h>
+#include <limits.h>
 
 #include "waiting_policy.h"
 #include "interpose.h"
@@ -48,7 +49,7 @@ extern __thread unsigned int cur_thread_id;
 spinlock_mutex_t *spinlock_mutex_create(const pthread_mutexattr_t *attr) {
     spinlock_mutex_t *impl =
         (spinlock_mutex_t *)alloc_cache_align(sizeof(spinlock_mutex_t));
-    impl->spin_lock = UNLOCKED;
+    impl->spin_lock = ULONG_MAX; //UNLOCKED;
 #if COND_VAR
     REAL(pthread_mutex_init)(&impl->posix_lock, attr);
 #endif
@@ -58,10 +59,11 @@ spinlock_mutex_t *spinlock_mutex_create(const pthread_mutexattr_t *attr) {
 
 int spinlock_mutex_lock(spinlock_mutex_t *impl,
                         spinlock_context_t *UNUSED(me)) {
-    while (__sync_val_compare_and_swap(&impl->spin_lock, UNLOCKED, LOCKED) ==
-           LOCKED)
+    uintptr_t pid = pthread_self(); /*Setting Thread id to local veriable to avoid calling to pthread_self again*/
+    while (__sync_val_compare_and_swap(&impl->spin_lock, /*UNLOCKED, LOCKED*/ ULONG_MAX, pid) !=
+           ULONG_MAX)//LOCKED)//!INT_MAX
         CPU_PAUSE();
-    impl->pid = pthread_self(); /*Setting Thread id to lock*/
+    
 #if COND_VAR
     int ret = REAL(pthread_mutex_lock)(&impl->posix_lock);
 
@@ -88,13 +90,11 @@ int spinlock_mutex_trylock(spinlock_mutex_t *impl,
 }
 
 void __spinlock_mutex_unlock(spinlock_mutex_t *impl) {
-    if (impl->pid != pthread_self())
-    {
-        //printf("Unlock is called without Lock here by %lu\n", pthread_self());
-        return;
-    }
-    int old = __sync_val_compare_and_swap(&impl->spin_lock, LOCKED, UNLOCKED);
-    assert(old == 0);
+    /**/
+    /*int old =*/ __sync_val_compare_and_swap(&impl->spin_lock, /*LOCKED, UNLOCKED*/ pthread_self(), ULONG_MAX);
+    //LOCKED-Pthread self and int max
+    //cast old == pthreadself No need of it
+    //assert(old == 0);
 }
 
 void spinlock_mutex_unlock(spinlock_mutex_t *impl,
