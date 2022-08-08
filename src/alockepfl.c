@@ -45,7 +45,7 @@
 #include <pthread.h>
 #include <assert.h>
 #include <alockepfl.h>
-
+#include <limits.h>
 #include "waiting_policy.h"
 #include "interpose.h"
 #include "utils.h"
@@ -134,7 +134,8 @@ static void __alockepfl_mutex_unlock(alockepfl_mutex_t *impl,
                                      alockepfl_context_t *me) {
     PREFETCHW(me);
     PREFETCHW(impl);
-
+    if(me->my_index < 0 || me->my_index >= MAX_THREADS_SUPPORTED) //Checking misuse
+        return;
     uint32_t slot = me->my_index;
     // Reset our slot for the next thread that will have it
     impl->flags[slot].flag = LOCKED;
@@ -256,6 +257,6 @@ void alockepfl_init_context(lock_mutex_t *impl, lock_context_t *context,
                             int number) {
     int i;
     for (i = 0; i < number; i++) {
-        context[i].my_index = LOCKED;
+        context[i].my_index = UINT32_MAX;
     }
 }
