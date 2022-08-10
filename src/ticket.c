@@ -90,10 +90,10 @@ int ticket_mutex_trylock(ticket_mutex_t *impl, ticket_context_t *UNUSED(me)) {
     uint32_t menew  = me + 1;
     uint64_t cmp    = ((uint64_t)me << 32) + me;
     uint64_t cmpnew = ((uint64_t)menew << 32) + me;
-    //impl->pid = pthread_self();
 
     if (__sync_val_compare_and_swap(&impl->u.u, cmp, cmpnew) != cmp)
         return EBUSY;
+    impl->pid = pthread_self();
 
 #if COND_VAR
     int ret;

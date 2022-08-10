@@ -84,6 +84,8 @@ void clh_init_context(lock_mutex_t *impl, lock_context_t *ctx, int number) {
     }
 }
 
+//Add original code for https://www.cs.rochester.edu/research/synchronization/pseudocode/ss.html
+
 static int __clh_mutex_lock(clh_mutex_t *impl, clh_context_t *me) {
     clh_node_t *p = me->current;
     p->spin       = LOCKED;
@@ -121,11 +123,11 @@ int clh_mutex_trylock(clh_mutex_t *impl, clh_context_t *me) {
 
 static void __clh_mutex_unlock(clh_mutex_t *impl, clh_context_t *me) {
     COMPILER_BARRIER();
-    waiting_policy_wake(&impl->head->spin);
+    waiting_policy_wake(&impl->head->spin);//me->spin
 }
 
 void clh_mutex_unlock(clh_mutex_t *impl, clh_context_t *me) {
-    if (me->pid != pthread_self())/*Check for misbehaving Thread*/
+    if (me->pid != pthread_self())/*Check for misbehaving Thread*/  
     {
         //printf("Unlock is called without Lock here by %ld\n", pthread_self());
         return;

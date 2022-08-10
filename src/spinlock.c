@@ -74,8 +74,8 @@ int spinlock_mutex_lock(spinlock_mutex_t *impl,
 
 int spinlock_mutex_trylock(spinlock_mutex_t *impl,
                            spinlock_context_t *UNUSED(me)) {
-    if (__sync_val_compare_and_swap(&impl->spin_lock, UNLOCKED, LOCKED) ==
-        UNLOCKED) {
+    if (__sync_val_compare_and_swap(&impl->spin_lock, /*UNLOCKED, LOCKED*/ ULONG_MAX, pthread_self()) ==
+        ULONG_MAX){//UNLOCKED) {
 #if COND_VAR
         int ret = 0;
         while ((ret = REAL(pthread_mutex_trylock)(&impl->posix_lock)) == EBUSY)

@@ -140,6 +140,7 @@ int mcs_mutex_trylock(mcs_mutex_t *impl, mcs_node_t *me) {
     if (!tail) {
         DEBUG("[%d] TryLocking lock=%p tail=%p me=%p\n", cur_thread_id, impl,
               impl->tail, me);
+        me->spin = 1;
 #if COND_VAR
         DEBUG_PTHREAD("[%d] Lock posix=%p\n", cur_thread_id, &impl->posix_lock);
         int ret = 0;
