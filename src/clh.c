@@ -76,7 +76,7 @@ clh_mutex_t *clh_mutex_create(const pthread_mutexattr_t *attr) {
 
 void clh_init_context(lock_mutex_t *impl, lock_context_t *ctx, int number) {
     int i;
-
+    number =40; //Setting Max Threads for CLH lock.
     // At the beginning, all threads use the node embedded in their own context
     for (i = 0; i < number; i++) {
         ctx[i].initial.spin = UNLOCKED;

@@ -289,6 +289,7 @@ void hmcs_mutex_unlock(hmcs_mutex_t *impl, hmcs_qnode_t *me) {
     DEBUG("[%2d]\tUnlock posix=%p\n", cur_thread_id, &impl->posix_lock);
     assert(REAL(pthread_mutex_unlock)(&impl->posix_lock) == 0);
 #endif
+    if(me->status == WAIT) return;//Checking misbehaving thread
     __hmcs_mutex_local_unlock(me->last_local, me);
 }
 
@@ -385,6 +386,10 @@ void hmcs_application_init(void) {
 
 void hmcs_application_exit(void) {
 }
-void hmcs_init_context(lock_mutex_t *UNUSED(impl),
-                       lock_context_t *UNUSED(context), int UNUSED(number)) {
-}
+void hmcs_init_context(lock_mutex_t *impl, lock_context_t *context,
+                            int number) {
+    uint32_t i;
+    for (i = 0; i < number; i++) {
+        context[i].status = WAIT;
+    }
+}//Defined here 
