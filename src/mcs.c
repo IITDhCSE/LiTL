@@ -82,7 +82,7 @@ static int __mcs_mutex_lock(mcs_mutex_t *impl, mcs_node_t *me) {
     assert(me != NULL);
 
     me->next = LOCKED;
-    me->spin = 0;
+    //me->spin = 0; //Comment used init context
     //me->locked = true;
     //me->pid = pthread_self();
 
@@ -130,7 +130,7 @@ int mcs_mutex_trylock(mcs_mutex_t *impl, mcs_node_t *me) {
     assert(me != NULL);
 
     me->next = 0;
-    me->spin = LOCKED;
+    //me->spin = LOCKED;
 
     // The trylock is a cmp&swap, where the thread enqueue itself to the end of
     // the list only if there are nobody at the tail
@@ -293,6 +293,13 @@ void mcs_application_init(void) {
 
 void mcs_application_exit(void) {
 }
-void mcs_init_context(lock_mutex_t *UNUSED(impl),
-                      lock_context_t *UNUSED(context), int UNUSED(number)) {
+void mcs_init_context(lock_mutex_t *impl,
+                      lock_context_t *context, int number) {
+    int i;
+    mcs_node_t *me = (mcs_node_t *) context;
+    number = 16;
+    for ( i = 0; i < number; ++i)
+    {
+        me[i].spin = 0;
+    }
 }

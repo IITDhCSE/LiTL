@@ -389,7 +389,9 @@ void hmcs_application_exit(void) {
 void hmcs_init_context(lock_mutex_t *impl, lock_context_t *context,
                             int number) {
     uint32_t i;
+    printf("Hi\n");
+    number = 8;
     for (i = 0; i < number; i++) {
         context[i].status = WAIT;
     }
-}//Defined here 
+}//Status=WAIT defined here 

@@ -1,12 +1,11 @@
 include ../Makefile.config
-
+GCC=g++
 LDFLAGS=-L../obj/CLHT/external/lib -L../obj/CLHT -Wl,--whole-archive -Wl,--version-script=interpose.map -lsspfd -lssmem -lclht -Wl,--no-whole-archive  -lrt -lm -ldl -lpapi -m64 -pthread
 CFLAGS=-I../include/ -I../obj/CLHT/include/ -I../obj/CLHT/external/include/ -fPIC -Wall -Werror -O3 -g
 
 # Keep objects files
 .PRECIOUS: %.o
 .SECONDARY: $(OBJS)
-
 .SECONDEXPANSION:
 ../obj/%.o: $$(lastword $$(subst /, ,%)).c $$(lastword $$(subst /, ,%)).h
 	$(eval $@_TMP := $(shell echo $@ | cut -d/ -f3 | cut -d_ -f1))

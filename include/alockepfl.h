@@ -55,6 +55,40 @@ typedef struct alockepfl_mutex {
     pthread_mutex_t posix_lock;
 #endif
 } alockepfl_mutex_t __attribute__((aligned(L_CACHE_LINE_SIZE)));
+/*
+class alockepfl_flag_line_t
+{
+public:
+    volatile uint16_t flag __attribute__((aligned(L_CACHE_LINE_SIZE)));
+    char __pad[pad_to_cache_line(sizeof(uint16_t))];
+    alockepfl_flag_line();
+    ~alockepfl_flag_line();
+    
+};
+class alockepfl_context_t
+{
+public:
+    uint32_t my_index __attribute__((aligned(L_CACHE_LINE_SIZE)));
+    char __pad[pad_to_cache_line(sizeof(uint32_t))];
+    alockepfl_context_t();
+    ~alockepfl_context_t();
+    
+};
+
+class alockepfl_mutex_t
+{
+public:
+    volatile uint32_t tail;
+    char __pad[pad_to_cache_line(sizeof(uint32_t))];
+    alockepfl_flag_line_t flags[MAX_THREADS_SUPPORTED];
+#if COND_VAR
+    pthread_mutex_t posix_lock;
+#endif
+    alockepfl_mutex();
+    ~alockepfl_mutex();
+    
+};
+*/
 
 typedef pthread_cond_t alockepfl_cond_t;
 
