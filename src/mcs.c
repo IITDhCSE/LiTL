@@ -64,7 +64,11 @@
 #include "utils.h"
 
 extern __thread unsigned int cur_thread_id;
-
+// static long create_lock =0;
+// static long distroy_lock =0;
+// static long init_context =0;
+// static long count_lock =0;
+// static long count_unlock =0;
 mcs_mutex_t *mcs_mutex_create(const pthread_mutexattr_t *attr) {
     mcs_mutex_t *impl = (mcs_mutex_t *)alloc_cache_align(sizeof(mcs_mutex_t));
     impl->tail        = 0;
@@ -72,6 +76,10 @@ mcs_mutex_t *mcs_mutex_create(const pthread_mutexattr_t *attr) {
     REAL(pthread_mutex_init)(&impl->posix_lock, /*&errattr */ attr);
     DEBUG("Mutex init lock=%p posix_lock=%p\n", impl, &impl->posix_lock);
 #endif
+    // FILE *fp;
+    // fp=fopen("/home/vivek/Code/Locks/LiTL/mcs_create.csv","w+");
+    // fprintf(fp,"%ld\n",++create_lock);
+    // fclose(fp);
 
     return impl;
 }
@@ -82,14 +90,20 @@ static int __mcs_mutex_lock(mcs_mutex_t *impl, mcs_node_t *me) {
     assert(me != NULL);
 
     me->next = LOCKED;
+ 
     //me->spin = 0; //Comment used init context
     //me->locked = true;
     //me->pid = pthread_self();
 
+    // FILE *fpl;
+    // fpl=fopen("/home/vivek/Code/Locks/LiTL/mcs_lock.csv","a");
+    // fprintf(fpl,"%ld\n",++count_lock);
+    // fclose(fpl);
+
     // The atomic instruction is needed when two threads try to put themselves
     // at the tail of the list at the same time
     tail = xchg_64((void *)&impl->tail, (void *)me);
-
+    //count_lock++; //Added Lock Counter
     /* No one there? */
     if (!tail) {
         DEBUG("[%d] (1) Locking lock=%p tail=%p me=%p\n", cur_thread_id, impl,
@@ -105,6 +119,7 @@ static int __mcs_mutex_lock(mcs_mutex_t *impl, mcs_node_t *me) {
 
     waiting_policy_sleep(&me->spin);
     //me->spin = 0;
+    
     DEBUG("[%d] (2) Locking lock=%p tail=%p me=%p\n", cur_thread_id, impl,
           impl->tail, me);
     return 0;
@@ -130,8 +145,11 @@ int mcs_mutex_trylock(mcs_mutex_t *impl, mcs_node_t *me) {
     assert(me != NULL);
 
     me->next = 0;
-    //me->spin = LOCKED;
-
+    // //me->spin = LOCKED;
+    // FILE *fpl;
+    // fpl=fopen("/home/vivek/Code/Locks/LiTL/mcs_lock.csv","a");
+    // fprintf(fpl,"%ld\n",++count_lock);
+    // fclose(fpl);
     // The trylock is a cmp&swap, where the thread enqueue itself to the end of
     // the list only if there are nobody at the tail
     tail = __sync_val_compare_and_swap(&impl->tail, 0, me);
@@ -172,14 +190,21 @@ static void __mcs_mutex_unlock(mcs_mutex_t *impl, mcs_node_t *me) {
 
     /* Unlock next one */
     waiting_policy_wake(&me->next->spin);
+    //Reset local node spin;
+    me->spin=0;
 }
 
 void mcs_mutex_unlock(mcs_mutex_t *impl, mcs_node_t *me) {
     //printf("%d\n", me->locked);
+    // FILE *fpu;
+    // fpu=fopen("/home/vivek/Code/Locks/LiTL/mcs_unlock.csv","a");
+    // fprintf(fpu,"%ld\n",++count_unlock);
+    // fclose(fpu);
     if(me->spin==0){
         //printf("Unlock is called without Lock here by %ld\n", pthread_self());
         return;       
     }
+
     // if (me->pid != pthread_self())
     // {
     //     /* code */
@@ -201,7 +226,10 @@ int mcs_mutex_destroy(mcs_mutex_t *lock) {
 #endif
     free(lock);
     lock = NULL;
-
+    // FILE *fpd;
+    // fpd=fopen("/home/vivek/Code/Locks/LiTL/mcs_distroy.csv","w+");
+    // fprintf(fpd,"%ld\n",++distroy_lock);
+    // fclose(fpd);
     return 0;
 }
 
@@ -296,6 +324,11 @@ void mcs_application_exit(void) {
 void mcs_init_context(lock_mutex_t *impl,
                       lock_context_t *context, int number) {
     int i;
+    //printf("****Hi****\n");
+    // FILE *fpc;
+    // fpc=fopen("/home/vivek/Code/Locks/LiTL/mcs_Context.csv","w+");
+    // fprintf(fpc,"%ld\n",++init_context);
+    // fclose(fpc);
     mcs_node_t *me = (mcs_node_t *) context;
     number = 16;
     for ( i = 0; i < number; ++i)
