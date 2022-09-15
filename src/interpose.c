@@ -110,7 +110,11 @@ typedef struct {
     lock_mutex_t *lock_lock;
     char __pad[pad_to_cache_line(sizeof(lock_mutex_t *))];
  #if NEED_CONTEXT
-     lock_context_t lock_node[MAX_THREADS];
+    #ifdef MCS
+
+    #else
+    lock_context_t lock_node[MAX_THREADS];
+    #endif
  #endif
 } lock_transparent_mutex_t;
 
@@ -144,6 +148,11 @@ ht_lock_create(pthread_mutex_t *mutex, const pthread_mutexattr_t *attr) {
     lock_transparent_mutex_t *impl = alloc_cache_align(sizeof *impl);
     impl->lock_lock                = lock_mutex_create(attr);
 #if NEED_CONTEXT
+    #ifdef MCS
+    
+    #else
+    lock_init_context(impl->lock_lock, impl->lock_node, MAX_THREADS);
+    #endif
     //lock_init_context(impl->lock_lock, impl->lock_node, MAX_THREADS);
 #endif
 
@@ -386,12 +395,13 @@ static inline lock_context_t *get_node(lock_transparent_mutex_t *impl) {
                 return arr[i].me;
             }
         }
+        assert(arr[0].me != NULL);
 
     }
     return NULL;
-#endif
+#else
     return &impl->lock_node[cur_thread_id];
-
+#endif
 #else
     return NULL;
 #endif
