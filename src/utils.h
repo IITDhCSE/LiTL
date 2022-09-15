@@ -35,6 +35,9 @@
 #include <topology.h>
 
 #define MAX_THREADS 2048
+#ifdef NEED_CONTEXT
+#define MAX_DEPTH 2
+#endif
 #define CPU_PAUSE() asm volatile("pause\n" : : : "memory")
 #define COMPILER_BARRIER() asm volatile("" : : : "memory")
 #define MEMORY_BARRIER() __sync_synchronize()

@@ -18,8 +18,8 @@
  * The above copyright notice and this permission notice shall be included in
  * all copies or substantial portions of the Software.
  *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT Wdepth_arrANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE Wdepth_arrANTIES OF MERCHANTABILITY,
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
  * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
  * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
  * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
@@ -64,22 +64,16 @@
 #include "utils.h"
 
 extern __thread unsigned int cur_thread_id;
-int depth_arr[1024]={0}; //Array to store depth of locks acquired by the thread
-int max_depth =-1;
-
-typedef struct ctr_mtx{
-    mcs_mutex_t *m;
-}ctr_mtx;
-
-__thread ctr_mtx arr[2]={0};
-__thread int cur_Element=0;
+// int depth_arr[1024]={0}; //Array to store depth of locks acquired by the thread
+// int max_depth =-1;
 
 
-// static long create_lock =0;
-// static long distroy_lock =0;
-// static long init_context =0;
-// static long count_lock =0;
-// static long count_unlock =0;
+
+__thread depth_t arr[MAX_DEPTH] = {0};
+//__thread mcs_node_t local_node= {.spin=0};
+
+
+
 mcs_mutex_t *mcs_mutex_create(const pthread_mutexattr_t *attr) {
     mcs_mutex_t *impl = (mcs_mutex_t *)alloc_cache_align(sizeof(mcs_mutex_t));
     impl->tail        = 0;
@@ -87,43 +81,34 @@ mcs_mutex_t *mcs_mutex_create(const pthread_mutexattr_t *attr) {
     REAL(pthread_mutex_init)(&impl->posix_lock, /*&errattr */ attr);
     DEBUG("Mutex init lock=%p posix_lock=%p\n", impl, &impl->posix_lock);
 #endif
-    // FILE *fp;
-    // fp=fopen("/home/vivek/Code/Locks/LiTL/mcs_create.csv","w+");
-    // fprintf(fp,"%ld\n",++create_lock);
-    // fclose(fp);
-
     return impl;
 }
 
 static int __mcs_mutex_lock(mcs_mutex_t *impl, mcs_node_t *me) {
     mcs_node_t *tail;
-
-    int i;
+    //printf("\n********arr[me->spin]=%d***********\n\n", local_node.spin);
     //depth_arr[cur_thread_id]++;
-    for(i = 0 ; i < 2;i++) 
-        if (arr[i].m == impl) break;
+    //int i;
+    // for(i = 0 ; i < 2;i++) 
+    //     if (arr[i].m == impl) break;  //Put check in unlock() && shift to interpose-369
 
-    if(i == 2) {
-        arr[cur_Element].m = impl;
-        me->spin = 0; //initilize the context here
-        cur_Element++;
-    }
+    // if(i == 2) {
+    //     arr[cur_Element].m = impl;
+    //     me->spin = 0; //initilized the context here
+    //     cur_Element++;
+    // }
     
+
     assert(me != NULL);
 
     me->next = LOCKED;
  
     //me->spin = 0; //Comment used init context
 
-    // FILE *fpl;
-    // fpl=fopen("/home/vivek/Code/Locks/LiTL/mcs_lock.csv","a");
-    // fprintf(fpl,"%ld\n",++count_lock);
-    // fclose(fpl);
-    
     // if(depth_arr[cur_thread_id]>max_depth) max_depth = depth_arr[cur_thread_id];
     // FILE *fp;
     // fp=fopen("/home/vivek/Code/Locks/LiTL/mcs_depth.csv","a");
-    // fprintf(fp,"%d,%d,%p\n",cur_thread_id, depth_arr[cur_thread_id], &impl->posix_lock);
+    // fprintf(fp,"%d,%d,%p,%d\n",cur_thread_id, depth_arr[cur_thread_id], &impl, max_depth);
     // fclose(fp);
     //printf("[%d]-> %d Lock acquired posix=%p\n",cur_thread_id, depth_arr[cur_thread_id], &impl->posix_lock);
     
@@ -178,7 +163,7 @@ int mcs_mutex_trylock(mcs_mutex_t *impl, mcs_node_t *me) {
     // if(depth_arr[cur_thread_id] > max_depth) max_depth = depth_arr[cur_thread_id];
     // FILE *fp;
     // fp=fopen("/home/vivek/Code/Locks/LiTL/mcs_depth.csv","a");
-    // fprintf(fp,"%d,%d,%p\n",cur_thread_id, depth_arr[cur_thread_id], &impl->posix_lock);
+    // fprintf(fp,"%d,%d,%p,%d\n",cur_thread_id, depth_arr[cur_thread_id], &impl, max_depth);
     // fclose(fp);
 
     // The trylock is a cmp&swap, where the thread enqueue itself to the end of
@@ -189,7 +174,7 @@ int mcs_mutex_trylock(mcs_mutex_t *impl, mcs_node_t *me) {
     if (!tail) {
         DEBUG("[%d] TryLocking lock=%p tail=%p me=%p\n", cur_thread_id, impl,
               impl->tail, me);
-        me->spin = 1;
+        me->spin = 1; //Using thread local varible for verification
 #if COND_VAR
         DEBUG_PTHREAD("[%d] Lock posix=%p\n", cur_thread_id, &impl->posix_lock);
         int ret = 0;
@@ -206,7 +191,12 @@ int mcs_mutex_trylock(mcs_mutex_t *impl, mcs_node_t *me) {
 static void __mcs_mutex_unlock(mcs_mutex_t *impl, mcs_node_t *me) {
     DEBUG("[%d] Unlocking lock=%p tail=%p me=%p\n", cur_thread_id, impl,
           impl->tail, me);
-
+    int i;
+    for(i=0; i< MAX_DEPTH; i++){
+        if(arr[i].impl ==impl){
+            arr[i].impl = NULL;
+        }
+    }
     /* No successor yet? */
     if (!me->next) {
         // The atomic instruction is needed if a thread between the previous if
@@ -223,15 +213,10 @@ static void __mcs_mutex_unlock(mcs_mutex_t *impl, mcs_node_t *me) {
     waiting_policy_wake(&me->next->spin);
     //Reset local node spin;
     me->spin=0;
-    //depth_arr[cur_thread_id]--;
+    //depth_arr[cur_thread_id]--; //Reducing the lock nesting depth
 }
 
 void mcs_mutex_unlock(mcs_mutex_t *impl, mcs_node_t *me) {
-    //printf("%d\n", me->locked);
-    // FILE *fpu;
-    // fpu=fopen("/home/vivek/Code/Locks/LiTL/mcs_unlock.csv","a");
-    // fprintf(fpu,"%ld\n",++count_unlock);
-    // fclose(fpu);
     if(me->spin==0){
         //printf("Unlock is called without Lock here by %ld\n", pthread_self());
         return;       
@@ -250,11 +235,6 @@ int mcs_mutex_destroy(mcs_mutex_t *lock) {
 #endif
     free(lock);
     lock = NULL;
-    // FILE *fpd;
-    // fpd=fopen("/home/vivek/Code/Locks/LiTL/mcs_distroy.csv","w+");
-    // fprintf(fpd,"%ld\n",++distroy_lock);
-    // fclose(fpd);
-    // FILE *fpd;
     // fpd=fopen("/home/vivek/Code/Locks/LiTL/mcs_distroy.csv","w+");
     // fprintf(fpd,"%d\n",max_depth);
     // fclose(fpd);
@@ -353,11 +333,6 @@ void mcs_application_exit(void) {
 /*void mcs_init_context(lock_mutex_t *impl,
                       lock_context_t *context, int number) {
     int i;
-    //printf("****Hi****\n");
-    // FILE *fpc;
-    // fpc=fopen("/home/vivek/Code/Locks/LiTL/mcs_Context.csv","w+");
-    // fprintf(fpc,"%ld\n",++init_context);
-    // fclose(fpc);
     mcs_node_t *me = (mcs_node_t *) context;
     //number = 16;
     for ( i = 0; i < number; ++i)

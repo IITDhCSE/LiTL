@@ -102,13 +102,16 @@
 unsigned int last_thread_id;
 __thread unsigned int cur_thread_id;
 
+#ifdef MCS
+    extern __thread depth_t arr[MAX_DEPTH];
+#endif
 #if !NO_INDIRECTION
 typedef struct {
     lock_mutex_t *lock_lock;
     char __pad[pad_to_cache_line(sizeof(lock_mutex_t *))];
-#if NEED_CONTEXT
-    lock_context_t lock_node[MAX_THREADS];
-#endif
+ #if NEED_CONTEXT
+     lock_context_t lock_node[MAX_THREADS];
+ #endif
 } lock_transparent_mutex_t;
 
 // pthread-to-lock htable (using CLHT)
@@ -119,6 +122,7 @@ struct routine {
     void *(*fct)(void *);
     void *arg;
 };
+
 
 // With this flag enabled, the mutex_destroy function will be called on each
 // alive lock
@@ -140,7 +144,7 @@ ht_lock_create(pthread_mutex_t *mutex, const pthread_mutexattr_t *attr) {
     lock_transparent_mutex_t *impl = alloc_cache_align(sizeof *impl);
     impl->lock_lock                = lock_mutex_create(attr);
 #if NEED_CONTEXT
-    lock_init_context(impl->lock_lock, impl->lock_node, MAX_THREADS);
+    //lock_init_context(impl->lock_lock, impl->lock_node, MAX_THREADS);
 #endif
 
     // If a lock is initialized statically and two threads acquire the locks at
@@ -366,7 +370,28 @@ static void __attribute__((destructor)) REAL(interpose_exit)(void) {
 #if !NO_INDIRECTION
 static inline lock_context_t *get_node(lock_transparent_mutex_t *impl) {
 #if NEED_CONTEXT
+#ifdef MCS
+    int i;
+    for (i =0;i<MAX_DEPTH;i++){
+        if(arr[i].impl==NULL){
+            arr[i].impl= (lock_mutex_t *)impl;
+            if(arr[i].me ==NULL){
+                arr[i].me = (lock_context_t *)alloc_cache_align(sizeof(lock_context_t));
+                arr[i].me->spin = 0;
+            }
+            return arr[i].me;
+        }
+        else{
+            if(arr[i].impl == (lock_mutex_t *)impl){
+                return arr[i].me;
+            }
+        }
+
+    }
+    return NULL;
+#endif
     return &impl->lock_node[cur_thread_id];
+
 #else
     return NULL;
 #endif
