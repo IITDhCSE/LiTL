@@ -45,6 +45,14 @@ typedef struct mcs_mutex {
     struct mcs_node *volatile tail __attribute__((aligned(L_CACHE_LINE_SIZE)));
 } mcs_mutex_t __attribute__((aligned(L_CACHE_LINE_SIZE)));
 
+
+typedef struct depth{
+    mcs_mutex_t *impl; 
+    mcs_node_t *me;
+}depth_t;
+
+
+
 typedef pthread_cond_t mcs_cond_t;
 mcs_mutex_t *mcs_mutex_create(const pthread_mutexattr_t *attr);
 int mcs_mutex_lock(mcs_mutex_t *impl, mcs_node_t *me);
