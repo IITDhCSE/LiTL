@@ -69,7 +69,7 @@ extern __thread unsigned int cur_thread_id;
 
 
 
-__thread depth_t arr[MAX_DEPTH] = {0};
+__thread depth_t depth_arr[MAX_DEPTH] = {0};
 //__thread mcs_node_t local_node= {.spin=0};
 
 
@@ -86,33 +86,12 @@ mcs_mutex_t *mcs_mutex_create(const pthread_mutexattr_t *attr) {
 
 static int __mcs_mutex_lock(mcs_mutex_t *impl, mcs_node_t *me) {
     mcs_node_t *tail;
-    //printf("\n********arr[me->spin]=%d***********\n\n", local_node.spin);
-    //depth_arr[cur_thread_id]++;
-    //int i;
-    // for(i = 0 ; i < 2;i++) 
-    //     if (arr[i].m == impl) break;  //Put check in unlock() && shift to interpose-369
-
-    // if(i == 2) {
-    //     arr[cur_Element].m = impl;
-    //     me->spin = 0; //initilized the context here
-    //     cur_Element++;
-    // }
-    
 
     assert(me != NULL);
 
     me->next = LOCKED;
  
     //me->spin = 0; //Comment used init context
-
-    // if(depth_arr[cur_thread_id]>max_depth) max_depth = depth_arr[cur_thread_id];
-    // FILE *fp;
-    // fp=fopen("/home/vivek/Code/Locks/LiTL/mcs_depth.csv","a");
-    // fprintf(fp,"%d,%d,%p,%d\n",cur_thread_id, depth_arr[cur_thread_id], &impl, max_depth);
-    // fclose(fp);
-    //printf("[%d]-> %d Lock acquired posix=%p\n",cur_thread_id, depth_arr[cur_thread_id], &impl->posix_lock);
-    
-
 
     // The atomic instruction is needed when two threads try to put themselves
     // at the tail of the list at the same time
@@ -159,12 +138,6 @@ int mcs_mutex_trylock(mcs_mutex_t *impl, mcs_node_t *me) {
     assert(me != NULL);
 
     me->next = 0;
-    // depth_arr[cur_thread_id]++;
-    // if(depth_arr[cur_thread_id] > max_depth) max_depth = depth_arr[cur_thread_id];
-    // FILE *fp;
-    // fp=fopen("/home/vivek/Code/Locks/LiTL/mcs_depth.csv","a");
-    // fprintf(fp,"%d,%d,%p,%d\n",cur_thread_id, depth_arr[cur_thread_id], &impl, max_depth);
-    // fclose(fp);
 
     // The trylock is a cmp&swap, where the thread enqueue itself to the end of
     // the list only if there are nobody at the tail
@@ -193,8 +166,8 @@ static void __mcs_mutex_unlock(mcs_mutex_t *impl, mcs_node_t *me) {
           impl->tail, me);
     int i;
     for(i=0; i< MAX_DEPTH; i++){
-        if(arr[i].impl ==impl){
-            arr[i].impl = NULL;
+        if(depth_arr[i].impl ==impl){
+            depth_arr[i].impl = NULL;
         }
     }
     /* No successor yet? */
@@ -213,11 +186,11 @@ static void __mcs_mutex_unlock(mcs_mutex_t *impl, mcs_node_t *me) {
     waiting_policy_wake(&me->next->spin);
     //Reset local node spin;
     me->spin=0;
-    //depth_arr[cur_thread_id]--; //Reducing the lock nesting depth
+    //depth_depth_arr[cur_thread_id]--; //Reducing the lock nesting depth
 }
 
 void mcs_mutex_unlock(mcs_mutex_t *impl, mcs_node_t *me) {
-    if(me->spin==0){
+    if(me->spin==0){ //Checking misbehaving thread
         //printf("Unlock is called without Lock here by %ld\n", pthread_self());
         return;       
     }
@@ -235,10 +208,6 @@ int mcs_mutex_destroy(mcs_mutex_t *lock) {
 #endif
     free(lock);
     lock = NULL;
-    // fpd=fopen("/home/vivek/Code/Locks/LiTL/mcs_distroy.csv","w+");
-    // fprintf(fpd,"%d\n",max_depth);
-    // fclose(fpd);
-    //printf("Depth :%d\n", depth);
     return 0;
 }
 

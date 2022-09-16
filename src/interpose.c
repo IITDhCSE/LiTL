@@ -102,15 +102,15 @@
 unsigned int last_thread_id;
 __thread unsigned int cur_thread_id;
 
-#ifdef MCS
-    extern __thread depth_t arr[MAX_DEPTH];
+#if  defined (MCS)  || defined (HMCS)
+    extern __thread depth_t depth_arr[MAX_DEPTH];
 #endif
 #if !NO_INDIRECTION
 typedef struct {
     lock_mutex_t *lock_lock;
     char __pad[pad_to_cache_line(sizeof(lock_mutex_t *))];
  #if NEED_CONTEXT
-    #ifdef MCS
+    #if  defined (MCS)  || defined (HMCS)
 
     #else
     lock_context_t lock_node[MAX_THREADS];
@@ -142,13 +142,19 @@ struct routine {
 #define CLEANUP_ON_SIGNAL 0
 #endif
 
+// With this flag enabled, the context will initilized with MAX value for HMCS Lock
+#ifdef HMCS
+#define WAIT UINT64_MAX
+#endif
+
+
 #if !NO_INDIRECTION
 static lock_transparent_mutex_t *
 ht_lock_create(pthread_mutex_t *mutex, const pthread_mutexattr_t *attr) {
     lock_transparent_mutex_t *impl = alloc_cache_align(sizeof *impl);
     impl->lock_lock                = lock_mutex_create(attr);
 #if NEED_CONTEXT
-    #ifdef MCS
+    #if  defined (MCS)  || defined (HMCS)
     
     #else
     lock_init_context(impl->lock_lock, impl->lock_node, MAX_THREADS);
@@ -379,23 +385,28 @@ static void __attribute__((destructor)) REAL(interpose_exit)(void) {
 #if !NO_INDIRECTION
 static inline lock_context_t *get_node(lock_transparent_mutex_t *impl) {
 #if NEED_CONTEXT
-#ifdef MCS
+//Initilizing the context objects here for MCS and HMCS
+#if defined(MCS) || defined(HMCS) 
     int i;
     for (i =0;i<MAX_DEPTH;i++){
-        if(arr[i].impl==NULL){
-            arr[i].impl= (lock_mutex_t *)impl;
-            if(arr[i].me ==NULL){
-                arr[i].me = (lock_context_t *)alloc_cache_align(sizeof(lock_context_t));
-                arr[i].me->spin = 0;
+        if(depth_arr[i].impl==NULL){
+            depth_arr[i].impl= (lock_mutex_t *)impl;
+            if(depth_arr[i].me ==NULL){
+                depth_arr[i].me = (lock_context_t *)alloc_cache_align(sizeof(lock_context_t));
+        #ifdef HMCS
+                depth_arr[i].me->status = WAIT;
+        #else
+                depth_arr[i].me->spin = 0;
+        #endif
             }
-            return arr[i].me;
+            return depth_arr[i].me;
         }
         else{
-            if(arr[i].impl == (lock_mutex_t *)impl){
-                return arr[i].me;
+            if(depth_arr[i].impl == (lock_mutex_t *)impl){
+                return depth_arr[i].me;
             }
         }
-        assert(arr[0].me != NULL);
+        //assert();//make it to assert(0)
 
     }
     return NULL;

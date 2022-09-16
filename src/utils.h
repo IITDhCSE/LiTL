@@ -36,7 +36,7 @@
 
 #define MAX_THREADS 2048
 #ifdef NEED_CONTEXT
-#define MAX_DEPTH 32
+#define MAX_DEPTH 1024
 #endif
 #define CPU_PAUSE() asm volatile("pause\n" : : : "memory")
 #define COMPILER_BARRIER() asm volatile("" : : : "memory")

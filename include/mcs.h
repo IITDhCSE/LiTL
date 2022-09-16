@@ -52,7 +52,6 @@ typedef struct depth{
 }depth_t;
 
 
-
 typedef pthread_cond_t mcs_cond_t;
 mcs_mutex_t *mcs_mutex_create(const pthread_mutexattr_t *attr);
 int mcs_mutex_lock(mcs_mutex_t *impl, mcs_node_t *me);

@@ -48,6 +48,7 @@
 #include "utils.h"
 
 extern __thread unsigned int cur_thread_id;
+__thread depth_t depth_arr[MAX_DEPTH] = {0};
 
 #define COHORT_START 1
 #define ACQUIRE_PARENT (UINT64_MAX - 1)
@@ -386,12 +387,15 @@ void hmcs_application_init(void) {
 
 void hmcs_application_exit(void) {
 }
-void hmcs_init_context(lock_mutex_t *impl, lock_context_t *context,
+/*void hmcs_init_context(lock_mutex_t *impl, lock_context_t *context,
                             int number) {
     uint32_t i;
-    printf("Hi\n");
+    //printf("Hi\n");
     number = 8;
     for (i = 0; i < number; i++) {
         context[i].status = WAIT;
     }
-}//Status=WAIT defined here 
+}*///Status=WAIT defined here 
+void hmcs_init_context(lock_mutex_t *UNUSED(impl),
+                      lock_context_t *UNUSED(context), int UNUSED(number)) {
+}
