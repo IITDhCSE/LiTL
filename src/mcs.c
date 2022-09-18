@@ -165,7 +165,7 @@ static void __mcs_mutex_unlock(mcs_mutex_t *impl, mcs_node_t *me) {
     DEBUG("[%d] Unlocking lock=%p tail=%p me=%p\n", cur_thread_id, impl,
           impl->tail, me);
     int i;
-    for(i=0; i< MAX_DEPTH; i++){
+    for(i=0; i< MAX_DEPTH; i++){ //Reducing lock depth on Unlock entcountered
         if(depth_arr[i].impl ==impl){
             depth_arr[i].impl = NULL;
         }
