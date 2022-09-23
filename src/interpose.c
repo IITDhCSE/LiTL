@@ -102,20 +102,13 @@
 unsigned int last_thread_id;
 __thread unsigned int cur_thread_id;
 
-#if  defined (MCS)  || defined (HMCS)
-    extern __thread depth_t depth_arr[MAX_DEPTH];
-#endif
 #if !NO_INDIRECTION
 typedef struct {
     lock_mutex_t *lock_lock;
     char __pad[pad_to_cache_line(sizeof(lock_mutex_t *))];
- #if NEED_CONTEXT
-    #if  defined (MCS)  || defined (HMCS)
-
-    #else
+#if NEED_CONTEXT
     lock_context_t lock_node[MAX_THREADS];
-    #endif
- #endif
+#endif
 } lock_transparent_mutex_t;
 
 // pthread-to-lock htable (using CLHT)
@@ -126,7 +119,6 @@ struct routine {
     void *(*fct)(void *);
     void *arg;
 };
-
 
 // With this flag enabled, the mutex_destroy function will be called on each
 // alive lock
@@ -142,24 +134,13 @@ struct routine {
 #define CLEANUP_ON_SIGNAL 0
 #endif
 
-// With this flag enabled, the context will initilized with MAX value for HMCS Lock
-#ifdef HMCS
-#define WAIT UINT64_MAX
-#endif
-
-
 #if !NO_INDIRECTION
 static lock_transparent_mutex_t *
 ht_lock_create(pthread_mutex_t *mutex, const pthread_mutexattr_t *attr) {
     lock_transparent_mutex_t *impl = alloc_cache_align(sizeof *impl);
     impl->lock_lock                = lock_mutex_create(attr);
 #if NEED_CONTEXT
-    #if  defined (MCS)  || defined (HMCS)
-    
-    #else
     lock_init_context(impl->lock_lock, impl->lock_node, MAX_THREADS);
-    #endif
-    //lock_init_context(impl->lock_lock, impl->lock_node, MAX_THREADS);
 #endif
 
     // If a lock is initialized statically and two threads acquire the locks at
@@ -192,66 +173,66 @@ int (*REAL(pthread_mutex_init))(pthread_mutex_t *mutex,
 int (*REAL(pthread_mutex_destroy))(pthread_mutex_t *mutex)
     __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_mutex_lock))(pthread_mutex_t *mutex)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_mutex_timedlock))(pthread_mutex_t *mutex,
-									 const struct timespec *abstime)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+                                     const struct timespec *abstime)
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_mutex_trylock))(pthread_mutex_t *mutex)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_mutex_unlock))(pthread_mutex_t *mutex)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_create))(pthread_t *thread, const pthread_attr_t *attr,
-							void *(*start_routine)(void *), void *arg)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+                            void *(*start_routine)(void *), void *arg)
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_cond_init))(pthread_cond_t *cond,
-							   const pthread_condattr_t *attr)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+                               const pthread_condattr_t *attr)
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_cond_destroy))(pthread_cond_t *cond)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_cond_timedwait))(pthread_cond_t *cond,
-									pthread_mutex_t *mutex,
-									const struct timespec *abstime)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+                                    pthread_mutex_t *mutex,
+                                    const struct timespec *abstime)
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_cond_wait))(pthread_cond_t *cond, pthread_mutex_t *mutex)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_cond_signal))(pthread_cond_t *cond)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_cond_broadcast))(pthread_cond_t *cond)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 
 // spin locks
 int (*REAL(pthread_spin_init))(pthread_spinlock_t *lock, int pshared)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_spin_destroy))(pthread_spinlock_t *lock)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_spin_lock))(pthread_spinlock_t *lock)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_spin_trylock))(pthread_spinlock_t *lock)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_spin_unlock))(pthread_spinlock_t *lock)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 
 // rw locks
 int (*REAL(pthread_rwlock_init))(pthread_rwlock_t *lock, const pthread_rwlockattr_t *attr)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_rwlock_destroy))(pthread_rwlock_t *lock)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_rwlock_rdlock))(pthread_rwlock_t *lock)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_rwlock_wrlock))(pthread_rwlock_t *lock)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_rwlock_timedrdlock))(pthread_rwlock_t *lock,
-									 const struct timespec *abstime)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+                                     const struct timespec *abstime)
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_rwlock_timedwrlock))(pthread_rwlock_t *lock,
-									 const struct timespec *abstime)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+                                     const struct timespec *abstime)
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_rwlock_tryrdlock))(pthread_rwlock_t *lock)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_rwlock_trywrlock))(pthread_rwlock_t *lock)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 int (*REAL(pthread_rwlock_unlock))(pthread_rwlock_t *lock)
-	__attribute__((aligned(L_CACHE_LINE_SIZE)));
+    __attribute__((aligned(L_CACHE_LINE_SIZE)));
 
 #if CLEANUP_ON_SIGNAL
 static void signal_exit(int signo);
@@ -385,34 +366,7 @@ static void __attribute__((destructor)) REAL(interpose_exit)(void) {
 #if !NO_INDIRECTION
 static inline lock_context_t *get_node(lock_transparent_mutex_t *impl) {
 #if NEED_CONTEXT
-//Initilizing the context objects here for MCS and HMCS
-#if defined(MCS) || defined(HMCS) 
-    int i;
-    for (i =0;i<MAX_DEPTH;i++){
-        if(depth_arr[i].impl==NULL){
-            depth_arr[i].impl= (lock_mutex_t *)impl;
-            if(depth_arr[i].me ==NULL){
-                depth_arr[i].me = (lock_context_t *)alloc_cache_align(sizeof(lock_context_t));
-        #ifdef HMCS
-                depth_arr[i].me->status = WAIT;
-        #else
-                depth_arr[i].me->spin = 0;
-        #endif
-            }
-            return depth_arr[i].me;
-        }
-        else{
-            if(depth_arr[i].impl == (lock_mutex_t *)impl){
-                return depth_arr[i].me;
-            }
-        }
-        //assert();//make it to assert(0)
-
-    }
-    return NULL;
-#else
     return &impl->lock_node[cur_thread_id];
-#endif
 #else
     return NULL;
 #endif
