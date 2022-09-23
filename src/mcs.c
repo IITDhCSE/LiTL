@@ -65,6 +65,7 @@
 
 extern __thread unsigned int cur_thread_id;
 int arr[1024]={0};
+int max_depth[1024]={-1};
 int depth =-1;
 
 // static long create_lock =0;
@@ -102,8 +103,8 @@ static int __mcs_mutex_lock(mcs_mutex_t *impl, mcs_node_t *me) {
     // fpl=fopen("/home/vivek/Code/Locks/LiTL/mcs_lock.csv","a");
     // fprintf(fpl,"%ld\n",++count_lock);
     // fclose(fpl);
-    arr[cur_thread_id]++;
-    if(arr[cur_thread_id]>depth) depth = arr[cur_thread_id];
+     arr[cur_thread_id]++;
+     if(arr[cur_thread_id]>max_depth[cur_thread_id]) max_depth[cur_thread_id] = arr[cur_thread_id];
     // FILE *fp;
     // fp=fopen("/home/vivek/Code/Locks/LiTL/mcs_depth.csv","a");
     // fprintf(fp,"%d,%d,%p,%d\n",cur_thread_id, arr[cur_thread_id], &impl->posix_lock,depth);
@@ -154,8 +155,8 @@ int mcs_mutex_trylock(mcs_mutex_t *impl, mcs_node_t *me) {
     assert(me != NULL);
 
     me->next = 0;
-    arr[cur_thread_id]++;
-    if(arr[cur_thread_id] > depth) depth = arr[cur_thread_id];
+     arr[cur_thread_id]++;
+     if(arr[cur_thread_id] > depth) depth = arr[cur_thread_id];
     // FILE *fp;
     // fp=fopen("/home/vivek/Code/Locks/LiTL/mcs_depth.csv","a");
     // fprintf(fp,"%d,%d,%p,%d\n",cur_thread_id, arr[cur_thread_id], &impl->posix_lock,depth);
@@ -216,9 +217,9 @@ void mcs_mutex_unlock(mcs_mutex_t *impl, mcs_node_t *me) {
         return;       
     }
     arr[cur_thread_id]--;
-    FILE *fp;
+    FILE *fp;//Remove 
     fp=fopen("/home/vivek/Code/Locks/LiTL/mcs_depth.csv","a");
-    fprintf(fp,"%d,%d,%p,%d\n",cur_thread_id, arr[cur_thread_id], &impl->posix_lock,depth);
+    fprintf(fp,"%d,%d,%p\n",cur_thread_id, max_depth[cur_thread_id], &impl->posix_lock);
     fclose(fp);
 #if COND_VAR
     DEBUG_PTHREAD("[%d] Unlock posix=%p\n", cur_thread_id, &impl->posix_lock);
