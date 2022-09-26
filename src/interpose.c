@@ -102,6 +102,9 @@
 unsigned int last_thread_id;
 __thread unsigned int cur_thread_id;
 
+#ifdef MCS
+extern int max_depth[1024];
+#endif
 #if !NO_INDIRECTION
 typedef struct {
     lock_mutex_t *lock_lock;
@@ -359,6 +362,18 @@ static void __attribute__((destructor)) REAL(interpose_exit)(void) {
 
     // clht_gc_destroy(pthread_to_lock);
     // pthread_to_lock = NULL;
+
+//Checking for depth
+#ifdef MCS
+    FILE *fp;
+    fp=fopen("/home/vivek/Code/Locks/LiTL/mcs_depth.csv","a");
+    for (int i = 0; i < last_thread_id; ++i)
+    {
+        fprintf(fp,"%d,%d\n",i, max_depth[i]);
+       /* code */
+    }
+    fclose(fp); 
+#endif
 
     lock_application_exit();
 }
