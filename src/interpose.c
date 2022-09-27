@@ -370,7 +370,8 @@ static void __attribute__((destructor)) REAL(interpose_exit)(void) {
     for (int i = 0; i < last_thread_id; ++i)
     {
         fprintf(fp,"%d,%d\n",i, max_depth[i]);
-       /* code */
+        //fprintf(fp,"%d,%d\n",cur_thread_id, max_depth[cur_thread_id]);
+        //printf("Depth : %d,%d\n",i, max_depth[i]);
     }
     fclose(fp); 
 #endif

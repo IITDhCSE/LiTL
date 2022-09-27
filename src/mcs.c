@@ -65,7 +65,7 @@
 
 extern __thread unsigned int cur_thread_id;
 int arr[1024]={0};
-int max_depth[1024]={-1};
+int max_depth[1024]={0};
 int depth =-1;
 
 // static long create_lock =0;
@@ -156,7 +156,7 @@ int mcs_mutex_trylock(mcs_mutex_t *impl, mcs_node_t *me) {
 
     me->next = 0;
      arr[cur_thread_id]++;
-     if(arr[cur_thread_id] > depth) depth = arr[cur_thread_id];
+     if(arr[cur_thread_id]>max_depth[cur_thread_id]) max_depth[cur_thread_id] = arr[cur_thread_id];
     // FILE *fp;
     // fp=fopen("/home/vivek/Code/Locks/LiTL/mcs_depth.csv","a");
     // fprintf(fp,"%d,%d,%p,%d\n",cur_thread_id, arr[cur_thread_id], &impl->posix_lock,depth);
