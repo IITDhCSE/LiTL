@@ -102,16 +102,16 @@
 unsigned int last_thread_id;
 __thread unsigned int cur_thread_id;
 
-#ifdef MCS
-extern int max_depth[1024];
+#ifdef SPINLOCK //Added to verify nesting depth of lock
+    extern int max_depth[512];
 #endif
 #if !NO_INDIRECTION
 typedef struct {
     lock_mutex_t *lock_lock;
     char __pad[pad_to_cache_line(sizeof(lock_mutex_t *))];
-#if NEED_CONTEXT
+ #if NEED_CONTEXT
     lock_context_t lock_node[MAX_THREADS];
-#endif
+ #endif
 } lock_transparent_mutex_t;
 
 // pthread-to-lock htable (using CLHT)
@@ -122,6 +122,7 @@ struct routine {
     void *(*fct)(void *);
     void *arg;
 };
+
 
 // With this flag enabled, the mutex_destroy function will be called on each
 // alive lock
@@ -362,20 +363,17 @@ static void __attribute__((destructor)) REAL(interpose_exit)(void) {
 
     // clht_gc_destroy(pthread_to_lock);
     // pthread_to_lock = NULL;
-
 //Checking for depth
-#ifdef MCS
+#ifdef SPINLOCK
     FILE *fp;
-    fp=fopen("/home/vivek/Code/Locks/LiTL/mcs_depth.csv","a");
+    fp=fopen("/home/vivek/Code/Locks/LiTL/tas_depth.csv","a");
     for (int i = 0; i < last_thread_id; ++i)
     {
         fprintf(fp,"%d,%d\n",i, max_depth[i]);
-        //fprintf(fp,"%d,%d\n",cur_thread_id, max_depth[cur_thread_id]);
-        //printf("Depth : %d,%d\n",i, max_depth[i]);
+       /* code */
     }
     fclose(fp); 
 #endif
-
     lock_application_exit();
 }
 

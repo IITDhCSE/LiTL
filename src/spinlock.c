@@ -45,6 +45,9 @@
 #include "utils.h"
 
 extern __thread unsigned int cur_thread_id;
+//Arrays Defined for the calculating nsting depth
+int arr[512]={0};
+int max_depth[512]={-1};   
 
 spinlock_mutex_t *spinlock_mutex_create(const pthread_mutexattr_t *attr) {
     spinlock_mutex_t *impl =
@@ -63,12 +66,13 @@ int spinlock_mutex_lock(spinlock_mutex_t *impl,
     while (__sync_val_compare_and_swap(&impl->spin_lock, /*UNLOCKED, LOCKED*/ ULONG_MAX, pid) !=
            ULONG_MAX)//LOCKED)//!INT_MAX
         CPU_PAUSE();
-    
+    arr[cur_thread_id]++; //Increamenting the lock depth
+    if(arr[cur_thread_id]>max_depth[cur_thread_id]) max_depth[cur_thread_id] = arr[cur_thread_id];
 #if COND_VAR
     int ret = REAL(pthread_mutex_lock)(&impl->posix_lock);
-
     assert(ret == 0);
 #endif
+    
     return 0;
 }
 
@@ -76,11 +80,12 @@ int spinlock_mutex_trylock(spinlock_mutex_t *impl,
                            spinlock_context_t *UNUSED(me)) {
     if (__sync_val_compare_and_swap(&impl->spin_lock, /*UNLOCKED, LOCKED*/ ULONG_MAX, pthread_self()) ==
         ULONG_MAX){//UNLOCKED) {
+        arr[cur_thread_id]++; //Increamenting the lock depth
+        if(arr[cur_thread_id]>max_depth[cur_thread_id]) max_depth[cur_thread_id] = arr[cur_thread_id];
 #if COND_VAR
         int ret = 0;
         while ((ret = REAL(pthread_mutex_trylock)(&impl->posix_lock)) == EBUSY)
             CPU_PAUSE();
-
         assert(ret == 0);
 #endif
         return 0;
@@ -95,6 +100,7 @@ void __spinlock_mutex_unlock(spinlock_mutex_t *impl) {
     //LOCKED-Pthread self and int max
     //cast old == pthreadself No need of it
     //assert(old == 0);
+    arr[cur_thread_id]--;
 }
 
 void spinlock_mutex_unlock(spinlock_mutex_t *impl,
