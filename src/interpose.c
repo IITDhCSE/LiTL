@@ -35,10 +35,12 @@
 
 #ifdef MCS
 #include <mcs.h>
+extern int max_depth[128];
 #elif defined(MCSTP)
 #include <mcstp.h>
 #elif defined(SPINLOCK)
 #include <spinlock.h>
+extern int max_depth[128];
 #elif defined(MALTHUSIAN)
 #include <malthusian.h>
 #elif defined(TTAS)
@@ -363,16 +365,23 @@ static void __attribute__((destructor)) REAL(interpose_exit)(void) {
 
     // clht_gc_destroy(pthread_to_lock);
     // pthread_to_lock = NULL;
-//Checking for depth
+//Printing the depth parameter on console or File
 #ifdef SPINLOCK
-    // FILE *fp;
-    // fp=fopen("/home/vivek/Code/Locks/LiTL/tas_depth.csv","a");
-    // for (int i = 0; i < last_thread_id; ++i)
-    // {
-    //     fprintf(fp,"%d,%d\n",i, arr);
-    //    /* code */
-    // }
-    // fclose(fp); 
+    FILE *fp;
+    fp=fopen("/home/vivek/Code/Locks/LiTL/tas_depth.csv","a");
+    for (int i = 0; i < last_thread_id; ++i)
+    {
+        fprintf(fp,"%d,%d\n",i, max_depth[i]);
+    }
+    fclose(fp);
+#elif defined(MCS)
+    FILE *fp;
+    fp=fopen("/home/vivek/Code/Locks/LiTL/mcs_depth.csv","a");
+    for (int i = 0; i < last_thread_id; ++i)
+    {
+        fprintf(fp,"%d,%d\n",i, max_depth[i]);
+    }
+    fclose(fp);
 #endif
     lock_application_exit();
 }
