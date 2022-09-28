@@ -65,8 +65,8 @@
 
 extern __thread unsigned int cur_thread_id;
 
-__thread depth_t depth_arr[MAX_DEPTH] = {0}; 
-
+//__thread depth_t depth_arr[MAX_DEPTH] = {0}; 
+int depth=0;
 
 mcs_mutex_t *mcs_mutex_create(const pthread_mutexattr_t *attr) {
     mcs_mutex_t *impl = (mcs_mutex_t *)alloc_cache_align(sizeof(mcs_mutex_t));
@@ -90,7 +90,7 @@ static int __mcs_mutex_lock(mcs_mutex_t *impl, mcs_node_t *me) {
     // The atomic instruction is needed when two threads try to put themselves
     // at the tail of the list at the same time
     tail = xchg_64((void *)&impl->tail, (void *)me);
-    //count_lock++; //Added Lock Counter
+    depth++;//count_lock++; //Added Lock Counter
     /* No one there? */
     if (!tail) {
         DEBUG("[%d] (1) Locking lock=%p tail=%p me=%p\n", cur_thread_id, impl,
@@ -137,6 +137,8 @@ int mcs_mutex_trylock(mcs_mutex_t *impl, mcs_node_t *me) {
     // the list only if there are nobody at the tail
     tail = __sync_val_compare_and_swap(&impl->tail, 0, me);
 
+    depth++;
+
     /* No one was there - can quickly return */
     if (!tail) {
         DEBUG("[%d] TryLocking lock=%p tail=%p me=%p\n", cur_thread_id, impl,
@@ -158,12 +160,11 @@ int mcs_mutex_trylock(mcs_mutex_t *impl, mcs_node_t *me) {
 static void __mcs_mutex_unlock(mcs_mutex_t *impl, mcs_node_t *me) {
     DEBUG("[%d] Unlocking lock=%p tail=%p me=%p\n", cur_thread_id, impl,
           impl->tail, me);
-    // int i;
-    // for(i=0; i< MAX_DEPTH; i++){ //Reducing lock depth on Unlock encountered
-    //     if(depth_arr[i].impl ==impl){
-    //         depth_arr[i].impl = NULL;
-    //     }
-    // }
+    FILE *fp;
+    fp=fopen("/home/vivek/Code/Locks/LiTL/mcs_depth.csv","a");
+    fprintf(fp,"%d\n", depth);
+    fclose(fp);
+    depth--;
     /* No successor yet? */
     if (!me->next) {
         // The atomic instruction is needed if a thread between the previous if
@@ -180,7 +181,9 @@ static void __mcs_mutex_unlock(mcs_mutex_t *impl, mcs_node_t *me) {
     waiting_policy_wake(&me->next->spin);
     //Reset local node spin;
     me->spin=0;
-    //depth_depth_arr[cur_thread_id]--; //Reducing the lock nesting depth
+
+
+    //depth_arr[cur_thread_id]--; //Reducing the lock nesting depth
 }
 
 void mcs_mutex_unlock(mcs_mutex_t *impl, mcs_node_t *me) {

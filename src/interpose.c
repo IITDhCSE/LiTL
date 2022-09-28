@@ -103,7 +103,7 @@ unsigned int last_thread_id;
 __thread unsigned int cur_thread_id;
 
 #ifdef SPINLOCK //Added to verify nesting depth of lock
-    extern int max_depth[512];
+    //extern int arr;
 #endif
 #if !NO_INDIRECTION
 typedef struct {
@@ -365,14 +365,14 @@ static void __attribute__((destructor)) REAL(interpose_exit)(void) {
     // pthread_to_lock = NULL;
 //Checking for depth
 #ifdef SPINLOCK
-    FILE *fp;
-    fp=fopen("/home/vivek/Code/Locks/LiTL/tas_depth.csv","a");
-    for (int i = 0; i < last_thread_id; ++i)
-    {
-        fprintf(fp,"%d,%d\n",i, max_depth[i]);
-       /* code */
-    }
-    fclose(fp); 
+    // FILE *fp;
+    // fp=fopen("/home/vivek/Code/Locks/LiTL/tas_depth.csv","a");
+    // for (int i = 0; i < last_thread_id; ++i)
+    // {
+    //     fprintf(fp,"%d,%d\n",i, arr);
+    //    /* code */
+    // }
+    // fclose(fp); 
 #endif
     lock_application_exit();
 }
