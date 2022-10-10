@@ -35,7 +35,6 @@
 
 #ifdef MCS
 #include <mcs.h>
-extern int max_depth[128];
 #elif defined(MCSTP)
 #include <mcstp.h>
 #elif defined(SPINLOCK)
@@ -104,15 +103,23 @@ extern int max_depth[128];
 unsigned int last_thread_id;
 __thread unsigned int cur_thread_id;
 
-#ifdef SPINLOCK //Added to verify nesting depth of lock
-    //extern int arr;
+#ifdef MCS
+    extern __thread depth_t depth_arr[MAX_DEPTH];
 #endif
+
+// #ifdef SPINLOCK //Added to verify nesting depth of lock
+//     //extern int arr;
+// #endif
 #if !NO_INDIRECTION
 typedef struct {
     lock_mutex_t *lock_lock;
     char __pad[pad_to_cache_line(sizeof(lock_mutex_t *))];
  #if NEED_CONTEXT
+    #if  defined (MCS)
+
+    #else
     lock_context_t lock_node[MAX_THREADS];
+    #endif
  #endif
 } lock_transparent_mutex_t;
 
@@ -146,7 +153,11 @@ ht_lock_create(pthread_mutex_t *mutex, const pthread_mutexattr_t *attr) {
     lock_transparent_mutex_t *impl = alloc_cache_align(sizeof *impl);
     impl->lock_lock                = lock_mutex_create(attr);
 #if NEED_CONTEXT
+    #if  defined (MCS)  
+    //printf("init context in mcs\n");
+    #else
     lock_init_context(impl->lock_lock, impl->lock_node, MAX_THREADS);
+    #endif
 #endif
 
     // If a lock is initialized statically and two threads acquire the locks at
@@ -366,30 +377,69 @@ static void __attribute__((destructor)) REAL(interpose_exit)(void) {
     // clht_gc_destroy(pthread_to_lock);
     // pthread_to_lock = NULL;
 //Printing the depth parameter on console or File
-#ifdef SPINLOCK
-    FILE *fp;
-    fp=fopen("/home/vivek/Code/Locks/LiTL/tas_depth.csv","a");
-    for (int i = 0; i < last_thread_id; ++i)
-    {
-        fprintf(fp,"%d,%d\n",i, max_depth[i]);
-    }
-    fclose(fp);
-#elif defined(MCS)
-    FILE *fp;
-    fp=fopen("/home/vivek/Code/Locks/LiTL/mcs_depth.csv","a");
-    for (int i = 0; i < last_thread_id; ++i)
-    {
-        fprintf(fp,"%d,%d\n",i, max_depth[i]);
-    }
-    fclose(fp);
-#endif
+// #ifdef SPINLOCK
+//     int max = 0;
+//     FILE *fp;
+//     fp=fopen("/home/vivek/Code/Locks/LiTL/tas_depth.csv","a");
+//     for (int i = 0; i < last_thread_id; ++i)
+//     {
+//         //fprintf(fp,"%d,%d\n",i, max_depth[i]);
+//         if (max_depth[i]>max) max =max_depth[i];
+//     }
+//     fprintf(fp,"%d,%d\n", last_thread_id, max);
+//     fclose(fp);
+// #elif defined(MCS)
+//     int max = 0;
+//     FILE *fp;
+//     fp=fopen("/home/vivek/Code/Locks/LiTL/mcs_depth.csv","a");
+//     for (int i = 0; i < last_thread_id; ++i)
+//     {
+//         //fprintf(fp,"%d,%d\n",i, max_depth[i]);
+//         if (max_depth[i]>max) max =max_depth[i];
+//     }
+//     fprintf(fp,"%d,%d\n", last_thread_id, max);
+//     fclose(fp);
+// #endif
     lock_application_exit();
 }
 
 #if !NO_INDIRECTION
 static inline lock_context_t *get_node(lock_transparent_mutex_t *impl) {
+    //printf("get_node() called here\n" );
 #if NEED_CONTEXT
+    //printf(" Lock Address: %p \n",impl);
+    #if defined(MCS)
+    int i;
+    //printf(" Array contain: %p \n",impl);
+    for (i =0;i<MAX_DEPTH;i++){
+        if(depth_arr[i].impl==NULL){
+            depth_arr[i].impl= (lock_mutex_t *)impl;
+            if(depth_arr[i].me ==NULL){
+                depth_arr[i].me = (lock_context_t *)alloc_cache_align(sizeof(lock_context_t));
+                //printf(" Array contain: %p, %p \n",impl ,depth_arr[i].me);
+                depth_arr[i].me->spin = 0;
+            }
+            //printf("[%d] (1) Locking lock=%p me=%p\n", cur_thread_id, impl->lock_lock, depth_arr[i].me);
+            return depth_arr[i].me;
+        }
+        else{
+            if(depth_arr[i].impl == (lock_mutex_t *)impl){
+                if(depth_arr[i].me ==NULL){
+                    depth_arr[i].me = (lock_context_t *)alloc_cache_align(sizeof(lock_context_t));
+                    //printf(" Array contain: %p, %p \n",impl ,depth_arr[i].me);
+                    depth_arr[i].me->spin = 0;
+                }
+                //printf("[%d] (1) Locking lock=%p me=%p\n", cur_thread_id, impl->lock_lock, depth_arr[i].me);
+                return depth_arr[i].me;
+            }
+        }
+    }
+    //printf(" Array contain: %p %p \n",impl, depth_arr[0].me);
+    //assert(0);
+    return depth_arr[0].me;
+    #else
     return &impl->lock_node[cur_thread_id];
+#endif
 #else
     return NULL;
 #endif
