@@ -39,7 +39,6 @@
 #include <mcstp.h>
 #elif defined(SPINLOCK)
 #include <spinlock.h>
-extern int max_depth[128];
 #elif defined(MALTHUSIAN)
 #include <malthusian.h>
 #elif defined(TTAS)
@@ -75,6 +74,7 @@ extern int max_depth[128];
 #elif defined(ALOCKEPFL)
 #include <alockepfl.h>
 #elif defined(HMCS)
+#define WAIT UINT64_MAX
 #include <hmcs.h>
 #elif defined(HYSHMCS)
 #include <hyshmcs.h>
@@ -103,7 +103,7 @@ extern int max_depth[128];
 unsigned int last_thread_id;
 __thread unsigned int cur_thread_id;
 
-#ifdef MCS
+#if defined (MCS) || defined (HMCS)
     extern __thread depth_t depth_arr[MAX_DEPTH];
 #endif
 
@@ -115,7 +115,7 @@ typedef struct {
     lock_mutex_t *lock_lock;
     char __pad[pad_to_cache_line(sizeof(lock_mutex_t *))];
  #if NEED_CONTEXT
-    #if  defined (MCS)
+    #if defined (MCS) || defined (HMCS)
 
     #else
     lock_context_t lock_node[MAX_THREADS];
@@ -153,7 +153,7 @@ ht_lock_create(pthread_mutex_t *mutex, const pthread_mutexattr_t *attr) {
     lock_transparent_mutex_t *impl = alloc_cache_align(sizeof *impl);
     impl->lock_lock                = lock_mutex_create(attr);
 #if NEED_CONTEXT
-    #if  defined (MCS)  
+    #if defined (MCS) || defined (HMCS) 
     //printf("init context in mcs\n");
     #else
     lock_init_context(impl->lock_lock, impl->lock_node, MAX_THREADS);
@@ -408,35 +408,45 @@ static inline lock_context_t *get_node(lock_transparent_mutex_t *impl) {
     //printf("get_node() called here\n" );
 #if NEED_CONTEXT
     //printf(" Lock Address: %p \n",impl);
-    #if defined(MCS)
+    #if defined (MCS) || defined (HMCS)
     int i;
     //printf(" Array contain: %p \n",impl);
     for (i =0;i<MAX_DEPTH;i++){
+        //printf(" Array contain: %p %p \n",impl->lock_lock, depth_arr[i].impl);
         if(depth_arr[i].impl==NULL){
-            depth_arr[i].impl= (lock_mutex_t *)impl;
+            //printf("get_Node_if_contain: %p, %p \n",impl ,depth_arr[0].impl);
+            depth_arr[i].impl= (lock_mutex_t *)impl->lock_lock;
             if(depth_arr[i].me ==NULL){
                 depth_arr[i].me = (lock_context_t *)alloc_cache_align(sizeof(lock_context_t));
                 //printf(" Array contain: %p, %p \n",impl ,depth_arr[i].me);
+        #ifdef HMCS
+                depth_arr[i].me->status = WAIT;
+        #else
                 depth_arr[i].me->spin = 0;
+        #endif
             }
             //printf("[%d] (1) Locking lock=%p me=%p\n", cur_thread_id, impl->lock_lock, depth_arr[i].me);
             return depth_arr[i].me;
         }
         else{
-            if(depth_arr[i].impl == (lock_mutex_t *)impl){
+            if(depth_arr[i].impl == (lock_mutex_t *)impl->lock_lock){
                 if(depth_arr[i].me ==NULL){
                     depth_arr[i].me = (lock_context_t *)alloc_cache_align(sizeof(lock_context_t));
-                    //printf(" Array contain: %p, %p \n",impl ,depth_arr[i].me);
-                    depth_arr[i].me->spin = 0;
+        #ifdef HMCS
+                depth_arr[i].me->status = WAIT;
+        #else
+                depth_arr[i].me->spin = 0;
+        #endif
                 }
-                //printf("[%d] (1) Locking lock=%p me=%p\n", cur_thread_id, impl->lock_lock, depth_arr[i].me);
                 return depth_arr[i].me;
             }
         }
+        //printf("[%d] PAIR: %p %p \n",cur_thread_id,impl->lock_lock, depth_arr[i].me);
     }
-    //printf(" Array contain: %p %p \n",impl, depth_arr[0].me);
-    //assert(0);
-    return depth_arr[0].me;
+    //printf(" Array contain: %p %p \n",impl->lock_lock, depth_arr[0].impl);
+    fflush(stdout);
+    assert(0);
+    return NULL;
     #else
     return &impl->lock_node[cur_thread_id];
 #endif

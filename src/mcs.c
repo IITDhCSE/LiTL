@@ -86,6 +86,7 @@ static int __mcs_mutex_lock(mcs_mutex_t *impl, mcs_node_t *me) {
 
     me->next = LOCKED;
  
+    //printf("[%d]Lock    %p, %p\n",cur_thread_id, impl, me);
     //me->spin = 0; //Comment used init context
 
     // The atomic instruction is needed when two threads try to put themselves
@@ -165,9 +166,10 @@ static void __mcs_mutex_unlock(mcs_mutex_t *impl, mcs_node_t *me) {
             depth_arr[i].impl = NULL;
         }
     }
+    //printf("[%d]Unlock  %p, %p\n",cur_thread_id, impl, me);
     /* No successor yet? */
     if (!me->next) {
-        // The atomic instruction is needed if a thread between the previous if
+        // The atomic instruction is needed if a thread between the pr evious if
         // and now has enqueued itself at the tail
         if (__sync_val_compare_and_swap(&impl->tail, me, 0) == me)
             return;

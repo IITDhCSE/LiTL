@@ -48,7 +48,7 @@
 #include "utils.h"
 
 extern __thread unsigned int cur_thread_id;
-
+__thread depth_t depth_arr[MAX_DEPTH] = {0};
 #define COHORT_START 1
 #define ACQUIRE_PARENT (UINT64_MAX - 1)
 #define WAIT UINT64_MAX
@@ -290,6 +290,12 @@ void hmcs_mutex_unlock(hmcs_mutex_t *impl, hmcs_qnode_t *me) {
     assert(REAL(pthread_mutex_unlock)(&impl->posix_lock) == 0);
 #endif
     if(me->status == WAIT) return;//Checking misbehaving thread
+    int i;
+    for(i=0; i< MAX_DEPTH; i++){ //Reducing lock depth on Unlock entcountered
+        if(depth_arr[i].impl ==impl){
+            depth_arr[i].impl = NULL;
+        }
+    }
     __hmcs_mutex_local_unlock(me->last_local, me);
 }
 
