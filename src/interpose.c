@@ -154,7 +154,7 @@ ht_lock_create(pthread_mutex_t *mutex, const pthread_mutexattr_t *attr) {
     impl->lock_lock                = lock_mutex_create(attr);
 #if NEED_CONTEXT
     #if defined (MCS) || defined (HMCS) 
-    //printf("init context in mcs\n");
+
     #else
     lock_init_context(impl->lock_lock, impl->lock_node, MAX_THREADS);
     #endif
@@ -376,30 +376,6 @@ static void __attribute__((destructor)) REAL(interpose_exit)(void) {
 
     // clht_gc_destroy(pthread_to_lock);
     // pthread_to_lock = NULL;
-//Printing the depth parameter on console or File
-// #ifdef SPINLOCK
-//     int max = 0;
-//     FILE *fp;
-//     fp=fopen("/home/vivek/Code/Locks/LiTL/tas_depth.csv","a");
-//     for (int i = 0; i < last_thread_id; ++i)
-//     {
-//         //fprintf(fp,"%d,%d\n",i, max_depth[i]);
-//         if (max_depth[i]>max) max =max_depth[i];
-//     }
-//     fprintf(fp,"%d,%d\n", last_thread_id, max);
-//     fclose(fp);
-// #elif defined(MCS)
-//     int max = 0;
-//     FILE *fp;
-//     fp=fopen("/home/vivek/Code/Locks/LiTL/mcs_depth.csv","a");
-//     for (int i = 0; i < last_thread_id; ++i)
-//     {
-//         //fprintf(fp,"%d,%d\n",i, max_depth[i]);
-//         if (max_depth[i]>max) max =max_depth[i];
-//     }
-//     fprintf(fp,"%d,%d\n", last_thread_id, max);
-//     fclose(fp);
-// #endif
     lock_application_exit();
 }
 
@@ -407,25 +383,19 @@ static void __attribute__((destructor)) REAL(interpose_exit)(void) {
 static inline lock_context_t *get_node(lock_transparent_mutex_t *impl) {
     //printf("get_node() called here\n" );
 #if NEED_CONTEXT
-    //printf(" Lock Address: %p \n",impl);
     #if defined (MCS) || defined (HMCS)
     int i;
-    //printf(" Array contain: %p \n",impl);
     for (i =0;i<MAX_DEPTH;i++){
-        //printf(" Array contain: %p %p \n",impl->lock_lock, depth_arr[i].impl);
         if(depth_arr[i].impl==NULL){
-            //printf("get_Node_if_contain: %p, %p \n",impl ,depth_arr[0].impl);
             depth_arr[i].impl= (lock_mutex_t *)impl->lock_lock;
             if(depth_arr[i].me ==NULL){
                 depth_arr[i].me = (lock_context_t *)alloc_cache_align(sizeof(lock_context_t));
-                //printf(" Array contain: %p, %p \n",impl ,depth_arr[i].me);
         #ifdef HMCS
                 depth_arr[i].me->status = WAIT;
         #else
                 depth_arr[i].me->spin = 0;
         #endif
             }
-            //printf("[%d] (1) Locking lock=%p me=%p\n", cur_thread_id, impl->lock_lock, depth_arr[i].me);
             return depth_arr[i].me;
         }
         else{
@@ -441,10 +411,8 @@ static inline lock_context_t *get_node(lock_transparent_mutex_t *impl) {
                 return depth_arr[i].me;
             }
         }
-        //printf("[%d] PAIR: %p %p \n",cur_thread_id,impl->lock_lock, depth_arr[i].me);
+       
     }
-    //printf(" Array contain: %p %p \n",impl->lock_lock, depth_arr[0].impl);
-    fflush(stdout);
     assert(0);
     return NULL;
     #else
@@ -491,7 +459,6 @@ static void *lp_start_routine(void *_arg) {
 int pthread_create(pthread_t *thread, const pthread_attr_t *attr,
                    void *(*start_routine)(void *), void *arg) {
     DEBUG_PTHREAD("[p] pthread_create\n");
-    //printf("mutex created\n");
     struct routine *r = malloc(sizeof(struct routine));
 
     r->fct = start_routine;
@@ -503,7 +470,6 @@ int pthread_create(pthread_t *thread, const pthread_attr_t *attr,
 int pthread_mutex_init(pthread_mutex_t *mutex,
                        const pthread_mutexattr_t *attr) {
     DEBUG_PTHREAD("[p] pthread_mutex_init\n");
-    //printf("Init called Here\n");
 #if !NO_INDIRECTION
     ht_lock_create(mutex, attr);
     return 0;
@@ -530,7 +496,6 @@ int pthread_mutex_destroy(pthread_mutex_t *mutex) {
 
 int pthread_mutex_lock(pthread_mutex_t *mutex) {
     DEBUG_PTHREAD("[p] pthread_mutex_lock\n");
-    //printf("Lock called by thread id %u\n", cur_thread_id);
 #if !NO_INDIRECTION
     lock_transparent_mutex_t *impl = ht_lock_get(mutex);
     return lock_mutex_lock(impl->lock_lock, get_node(impl));
@@ -556,7 +521,6 @@ int pthread_mutex_trylock(pthread_mutex_t *mutex) {
 
 int pthread_mutex_unlock(pthread_mutex_t *mutex) {
     DEBUG_PTHREAD("[p] pthread_mutex_unlock\n");
-    //printf("Unlock called Here\n");
 #if !NO_INDIRECTION
     lock_transparent_mutex_t *impl = ht_lock_get(mutex);
     lock_mutex_unlock(impl->lock_lock, get_node(impl));

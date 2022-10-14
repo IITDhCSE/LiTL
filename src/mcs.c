@@ -64,14 +64,12 @@
 #include "utils.h"
 
 extern __thread unsigned int cur_thread_id;
-
+//Depth array to manage nesting locks by the threads/nodes 
 __thread depth_t depth_arr[MAX_DEPTH] = {0}; 
-// int max_depth[128]={-1};   
-// __thread int depth =0;
+
 mcs_mutex_t *mcs_mutex_create(const pthread_mutexattr_t *attr) {
     mcs_mutex_t *impl = (mcs_mutex_t *)alloc_cache_align(sizeof(mcs_mutex_t));
     impl->tail        = 0;
-    //printf("Mutex init lock=%p\n", impl);
 #if COND_VAR
     REAL(pthread_mutex_init)(&impl->posix_lock, /*&errattr */ attr);
     DEBUG("Mutex init lock=%p posix_lock=%p\n", impl, &impl->posix_lock);
@@ -85,9 +83,6 @@ static int __mcs_mutex_lock(mcs_mutex_t *impl, mcs_node_t *me) {
     assert(me != NULL);
 
     me->next = LOCKED;
- 
-    //printf("[%d]Lock    %p, %p\n",cur_thread_id, impl, me);
-    //me->spin = 0; //Comment used init context
 
     // The atomic instruction is needed when two threads try to put themselves
     // at the tail of the list at the same time
@@ -115,7 +110,6 @@ static int __mcs_mutex_lock(mcs_mutex_t *impl, mcs_node_t *me) {
 }
 
 int mcs_mutex_lock(mcs_mutex_t *impl, mcs_node_t *me) {
-    //printf("Lock is held by %ld\n",pthread_self() );
     int ret = __mcs_mutex_lock(impl, me);
     assert(ret == 0);
 #if COND_VAR
@@ -161,12 +155,11 @@ static void __mcs_mutex_unlock(mcs_mutex_t *impl, mcs_node_t *me) {
     DEBUG("[%d] Unlocking lock=%p tail=%p me=%p\n", cur_thread_id, impl,
           impl->tail, me);
     int i;
-    for(i=0; i< MAX_DEPTH; i++){
+    for(i=0; i< MAX_DEPTH; i++){//Reducing the nesting depth of thread(node) 
         if(depth_arr[i].impl ==impl){
             depth_arr[i].impl = NULL;
         }
     }
-    //printf("[%d]Unlock  %p, %p\n",cur_thread_id, impl, me);
     /* No successor yet? */
     if (!me->next) {
         // The atomic instruction is needed if a thread between the pr evious if
@@ -299,7 +292,6 @@ void mcs_application_exit(void) {
                       lock_context_t *context, int number) {
     int i;
     mcs_node_t *me = (mcs_node_t *) context;
-    //number = 16;
     for ( i = 0; i < number; ++i)
     {
         me[i].spin = 0;
