@@ -76,7 +76,7 @@ clh_mutex_t *clh_mutex_create(const pthread_mutexattr_t *attr) {
 
 void clh_init_context(lock_mutex_t *impl, lock_context_t *ctx, int number) {
     int i;
-    number =40; //Setting Max Threads for CLH lock.
+    number =48; //Setting Max Threads for CLH lock.
     // At the beginning, all threads use the node embedded in their own context
     for (i = 0; i < number; i++) {
         ctx[i].initial.spin = UNLOCKED;
@@ -87,12 +87,11 @@ void clh_init_context(lock_mutex_t *impl, lock_context_t *ctx, int number) {
 //Add original code for https://www.cs.rochester.edu/research/synchronization/pseudocode/ss.html
 
 static int __clh_mutex_lock(clh_mutex_t *impl, clh_context_t *me) {
-    clh_node_t *p = me->current;
-    p->spin       = LOCKED;
-    me->pid = pthread_self();
+    clh_node_t *p = me->current; //I->prev
+    p->spin       = LOCKED; //succ_must_wait = FALSE or 0
 
     // The thread enqueues
-    clh_node_t *pred = xchg_64((void *)&impl->tail, (void *)p);
+    clh_node_t *pred = xchg_64((void *)&impl->tail, (void *)p);      /*pred = impl->tail and impl->tail = p*/
     // If the previous thread was locked, we wait on its context
     waiting_policy_sleep(&pred->spin);
     impl->head = p;
@@ -122,17 +121,14 @@ int clh_mutex_trylock(clh_mutex_t *impl, clh_context_t *me) {
 }
 
 static void __clh_mutex_unlock(clh_mutex_t *impl, clh_context_t *me) {
+    if (impl->head->spin == UNLOCKED) return; //Checking for misbehaving thread
+
     COMPILER_BARRIER();
-    waiting_policy_wake(&impl->head->spin);//me->spin
+    waiting_policy_wake(&impl->head->spin);
+    me->current->spin = UNLOCKED; //Reset succ_must_wait flag to UNLOCK for reusablity
 }
 
 void clh_mutex_unlock(clh_mutex_t *impl, clh_context_t *me) {
-    if (me->pid != pthread_self())/*Check for misbehaving Thread*/  
-    {
-        //printf("Unlock is called without Lock here by %ld\n", pthread_self());
-        return;
-    }
-    me->pid = ULONG_MAX;
 #if COND_VAR
     DEBUG_PTHREAD("[%d] Unlock posix=%p\n", cur_thread_id, &impl->posix_lock);
     assert(REAL(pthread_mutex_unlock)(&impl->posix_lock) == 0);

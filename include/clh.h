@@ -32,7 +32,7 @@
 // CLH variant with standard interface from M.L.Scott
 
 typedef struct clh_node {
-    volatile int spin __attribute__((aligned(L_CACHE_LINE_SIZE)));
+    volatile int spin __attribute__((aligned(L_CACHE_LINE_SIZE)));// Is equivalent to succ_must_wait
     char __pad[pad_to_cache_line(sizeof(int))];
 } clh_node_t __attribute__((aligned(L_CACHE_LINE_SIZE)));
 
@@ -54,7 +54,7 @@ typedef struct clh_context {
     clh_node_t initial;
     clh_node_t *volatile current __attribute__((aligned(L_CACHE_LINE_SIZE)));
     char __pad[pad_to_cache_line(sizeof(clh_node_t) + sizeof(clh_node_t *))];
-    volatile uintptr_t pid __attribute__((aligned(L_CACHE_LINE_SIZE))); /*Checking misbehaving thread*/
+    //volatile uintptr_t pid __attribute__((aligned(L_CACHE_LINE_SIZE))); /*Checking misbehaving thread*/
 } clh_context_t __attribute__((aligned(L_CACHE_LINE_SIZE)));
 
 typedef pthread_cond_t clh_cond_t;

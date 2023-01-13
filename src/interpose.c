@@ -88,6 +88,8 @@
 #include <partitioned.h>
 #elif defined(MUTEXEE)
 #include <mutexee.h>
+#elif defined(VMCS)
+#include <vmcs.h>
 #else
 #error "No lock algorithm known"
 #endif
@@ -391,7 +393,7 @@ static inline lock_context_t *get_node(lock_transparent_mutex_t *impl) {
             if(depth_arr[i].me ==NULL){
                 depth_arr[i].me = (lock_context_t *)alloc_cache_align(sizeof(lock_context_t));
         #ifdef HMCS
-                depth_arr[i].me->status = WAIT;
+                depth_arr[i].me->status = WAIT; //Comment and Run
         #else
                 depth_arr[i].me->spin = 0;
         #endif
@@ -403,9 +405,9 @@ static inline lock_context_t *get_node(lock_transparent_mutex_t *impl) {
                 if(depth_arr[i].me ==NULL){
                     depth_arr[i].me = (lock_context_t *)alloc_cache_align(sizeof(lock_context_t));
         #ifdef HMCS
-                depth_arr[i].me->status = WAIT;
+                    depth_arr[i].me->status = WAIT; //Comment and Run
         #else
-                depth_arr[i].me->spin = 0;
+                    depth_arr[i].me->spin = 0;
         #endif
                 }
                 return depth_arr[i].me;
