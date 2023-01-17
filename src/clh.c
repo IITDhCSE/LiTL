@@ -50,7 +50,6 @@
 #include <pthread.h>
 #include <assert.h>
 #include <clh.h>
-#include <limits.h>
 
 #include "waiting_policy.h"
 #include "interpose.h"
@@ -76,7 +75,7 @@ clh_mutex_t *clh_mutex_create(const pthread_mutexattr_t *attr) {
 
 void clh_init_context(lock_mutex_t *impl, lock_context_t *ctx, int number) {
     int i;
-    number =48; //Setting Max Threads for CLH lock.
+    number = 48;
     // At the beginning, all threads use the node embedded in their own context
     for (i = 0; i < number; i++) {
         ctx[i].initial.spin = UNLOCKED;
@@ -84,14 +83,12 @@ void clh_init_context(lock_mutex_t *impl, lock_context_t *ctx, int number) {
     }
 }
 
-//Add original code for https://www.cs.rochester.edu/research/synchronization/pseudocode/ss.html
-
 static int __clh_mutex_lock(clh_mutex_t *impl, clh_context_t *me) {
-    clh_node_t *p = me->current; //I->prev
-    p->spin       = LOCKED; //succ_must_wait = FALSE or 0
+    clh_node_t *p = me->current;
+    p->spin       = LOCKED;
 
     // The thread enqueues
-    clh_node_t *pred = xchg_64((void *)&impl->tail, (void *)p);      /*pred = impl->tail and impl->tail = p*/
+    clh_node_t *pred = xchg_64((void *)&impl->tail, (void *)p);
     // If the previous thread was locked, we wait on its context
     waiting_policy_sleep(&pred->spin);
     impl->head = p;

@@ -44,6 +44,12 @@ typedef struct vmcs_mutex {
     volatile uintptr_t pid __attribute__((aligned(L_CACHE_LINE_SIZE))); /*Checking misbehaving thread*/
 } vmcs_mutex_t __attribute__((aligned(L_CACHE_LINE_SIZE)));
 
+
+typedef struct depth{
+    vmcs_mutex_t *impl; 
+    vmcs_node_t *me;
+}depth_t;
+
 typedef pthread_cond_t vmcs_cond_t;
 vmcs_mutex_t *vmcs_mutex_create(const pthread_mutexattr_t *attr);
 int vmcs_mutex_lock(vmcs_mutex_t *impl, vmcs_node_t *me);

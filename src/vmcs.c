@@ -63,6 +63,8 @@
 #include "utils.h"
 
 extern __thread unsigned int cur_thread_id;
+//Depth array to manage nesting locks by the threads/nodes 
+__thread depth_t depth_arr[MAX_DEPTH] = {0}; 
 
 vmcs_mutex_t *vmcs_mutex_create(const pthread_mutexattr_t *attr) {
     vmcs_mutex_t *impl = (vmcs_mutex_t *)alloc_cache_align(sizeof(vmcs_mutex_t));
@@ -160,6 +162,13 @@ static void __vmcs_mutex_unlock(vmcs_mutex_t *impl, vmcs_node_t *me) {
     {
         return;
     }
+    int i;
+    for(i=0; i< MAX_DEPTH; i++){
+        if(depth_arr[i].impl ==impl){
+            depth_arr[i].impl = NULL;
+        }
+    }
+
     /* No successor yet? */
     if (!me->next) {
         // The atomic instruction is needed if a thread between the previous if

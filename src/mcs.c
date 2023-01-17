@@ -102,7 +102,7 @@ static int __mcs_mutex_lock(mcs_mutex_t *impl, mcs_node_t *me) {
     COMPILER_BARRIER();
 
     waiting_policy_sleep(&me->spin);
-    //me->spin = 0;
+    me->spin = 1;
     
     DEBUG("[%d] (2) Locking lock=%p tail=%p me=%p\n", cur_thread_id, impl,
           impl->tail, me);
