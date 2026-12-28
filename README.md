@@ -1,9 +1,10 @@
 # LiTL: Library for Transparent Lock interposition
 
-LiTL is a library that allows executing a program based on Pthread mutex locks with another locking algorithm.
+LiTL is a library that allows executing a program based on Pthread mutex locks with another locking algorithm. It also includes resilient versions of original lock algorithms that protect against unbalanced `unlock()` calls.
 
 - Author : Hugo Guiroux <hugo.guiroux at gmail dot com>
 - Related Publication: *Multicore Locks: the Case is Not Closed Yet*, Hugo Guiroux, Renaud Lachaize, Vivien Quéma, USENIX ATC'16.
+- Related Publication: Vivek Shahare, Milind Chabbi, and Nikhil Hegde. “Protecting Locks Against Unbalanced unlock().” In Proceedings of the 35th ACM Symposium on Parallelism in Algorithms and Architectures (SPAA ’23), 2023 held at Orlando, USA.
 
 ## Building
 
@@ -76,6 +77,10 @@ The library uses `LD_PRELOAD` to intercept calls to most of the `pthread_mutex_*
 | **TTAS-EPFL** | [AND] | original (spin) | ttas-ls | From libslock |
 
 Note that the pthread-adaptive and pthread-interpose wrappers are provided only for fair comparison with the other algorithms (i.e., to introduce the same library interposition overhead).
+
+### Resilient lock versions
+
+This repository includes resilient versions of the original lock algorithms. These implementations are designed to protect locks against unbalanced `unlock()` calls, as described in [SHA].
 
 ### Support for condition variables
 
@@ -203,6 +208,7 @@ Without that, the library is not able to get the function pointer address of the
 - [PAR] David Dice. 2011. Brief announcement: a partitioned ticket lock. In Proceedings of the twenty-third annual ACM symposium on Parallelism in algorithms and architectures (SPAA '11)
 - [PRE] Bijun He, William N. Scherer, and Michael L. Scott. 2005. Preemption adaptivity in time-published queue-based spin locks. In Proceedings of the 12th international conference on High Performance Computing (HiPC'05)
 - [RCL] Jean-Pierre Lozi, Florian David, Gaël Thomas, Julia Lawall, and Gilles Muller. 2016. Fast and Portable Locking for Multicore Architectures. ACM Trans. Comput. Syst. 33, 4, Article 13 (January 2016)
+- [SHA] Vivek Shahare, Milind Chabbi, and Nikhil Hegde. 2023. Protecting Locks Against Unbalanced unlock(). In Proceedings of the 35th ACM Symposium on Parallelism in Algorithms and Architectures (SPAA '23), Orlando, USA.
 - [SYN] Michael L. Scott. 2013. Shared-Memory Synchronization. Morgan & Claypool Publishers.
 
 ### Implementations
