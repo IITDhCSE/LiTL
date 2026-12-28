@@ -1,4 +1,4 @@
-# LiTL: Library for Transparent Lock interposition
+# LiTL: Library for Transparent Lock interposition (Resilient Versions)
 
 LiTL is a library that allows executing a program based on Pthread mutex locks with another locking algorithm. It also includes resilient versions of original lock algorithms that protect against unbalanced `unlock()` calls.
 
